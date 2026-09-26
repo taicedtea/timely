@@ -21,7 +21,7 @@ kotlin {
             isStatic = true
             // SQLDelight's native driver links against the system SQLite.
             linkerOpts.add("-lsqlite3")
-            binaryOption("bundleId", "com.taicedtea.timely.Shared")
+            binaryOption("bundleId", "com.lanialab.timely.Shared")
         }
     }
 
@@ -65,13 +65,13 @@ kotlin {
 sqldelight {
     databases {
         create("TimelyDatabase") {
-            packageName.set("com.taicedtea.timely.db")
+            packageName.set("com.lanialab.timely.db")
         }
     }
 }
 
 android {
-    namespace = "com.taicedtea.timely.shared"
+    namespace = "com.lanialab.timely.shared"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()

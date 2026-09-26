@@ -39,15 +39,15 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "com.taicedtea.timely.resources"
+    packageOfResClass = "com.lanialab.timely.resources"
 }
 
 android {
-    namespace = "com.taicedtea.timely"
+    namespace = "com.lanialab.timely"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.taicedtea.timely"
+        applicationId = "com.lanialab.timely"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1

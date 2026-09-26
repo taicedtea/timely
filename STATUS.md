@@ -27,7 +27,7 @@ The iOS app no longer uses Compose. Android is unchanged (Compose, `composeApp/`
   SwiftUI compute now − start on each tick (`TimelineView`), so the display is exact after
   backgrounding.
 - **Live Activity + widgets**: shared `session/LiveSessions` streams the active session and last
-  job. `iosApp/Live/LiveTimerSync.swift` writes it to the App Group `group.com.taicedtea.timely`
+  job. `iosApp/Live/LiveTimerSync.swift` writes it to the App Group `group.com.lanialab.timely`
   (`LiveActivityShared/TimerSnapshot.swift`), reloads widgets, and starts/updates/ends the Live
   Activity. The `TimelyWidgets` extension has the Lock Screen / Dynamic Island activity and a
   Home/Lock Screen widget. Links: `timely://timer/<jobId>`, `timely://resume`, `timely://home`.
@@ -157,7 +157,7 @@ resume, end), adding the widget (small, medium, Lock Screen) and tapping it, and
   `./gradlew :shared:embedAndSignAppleFrameworkForXcode` and links `Shared.framework`. From the CLI:
   `-destination 'platform=iOS Simulator,id=<udid>'`, or for a device compile check,
   `-destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO`.
-- **App Group on a device**: the app and `TimelyWidgets` both use `group.com.taicedtea.timely`
+- **App Group on a device**: the app and `TimelyWidgets` both use `group.com.lanialab.timely`
   (`iosApp.entitlements`, `TimelyWidgets.entitlements`). With automatic signing, Xcode registers
   it on the first device build; if it complains, add the App Group capability to both targets
   under team `R3EHPC323Y`.

@@ -49,7 +49,7 @@ struct TimerSnapshot: Codable, Equatable {
 
 /// Reads and writes the snapshot in the App Group shared by the app and its widgets.
 enum TimerSnapshotStore {
-    static let appGroup = "group.com.taicedtea.timely"
+    static let appGroup = "group.com.lanialab.timely"
     private static let key = "timerSnapshot"
 
     private static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }

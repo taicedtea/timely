@@ -322,7 +322,7 @@
 					Shared,
 					"-lsqlite3",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.taicedtea.timely;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lanialab.timely;
 				PRODUCT_NAME = Timely;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -358,7 +358,7 @@
 					Shared,
 					"-lsqlite3",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.taicedtea.timely;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lanialab.timely;
 				PRODUCT_NAME = Timely;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -381,7 +381,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.taicedtea.timely.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lanialab.timely.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -405,7 +405,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.taicedtea.timely.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lanialab.timely.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
