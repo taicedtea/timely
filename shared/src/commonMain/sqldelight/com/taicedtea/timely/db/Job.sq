@@ -3,6 +3,7 @@ CREATE TABLE job (
     clientId INTEGER NOT NULL REFERENCES client(id),
     name TEXT NOT NULL,
     description TEXT,
+    colorHex TEXT NOT NULL,
     createdAt INTEGER NOT NULL,
     archived INTEGER NOT NULL DEFAULT 0
 );
@@ -16,10 +17,10 @@ selectById:
 SELECT * FROM job WHERE id = ?;
 
 insert:
-INSERT INTO job (clientId, name, description, createdAt, archived) VALUES (?, ?, ?, ?, 0);
+INSERT INTO job (clientId, name, description, colorHex, createdAt, archived) VALUES (?, ?, ?, ?, ?, 0);
 
 update:
-UPDATE job SET name = ?, description = ? WHERE id = ?;
+UPDATE job SET name = ?, description = ?, colorHex = ? WHERE id = ?;
 
 setArchived:
 UPDATE job SET archived = ? WHERE id = ?;
@@ -30,7 +31,7 @@ SELECT last_insert_rowid();
 -- Jobs ordered by when they were last timed, newest first. Powers "Recent" and "resume last job".
 selectRecent:
 SELECT
-    job.id, job.clientId, job.name, job.description, job.createdAt, job.archived,
+    job.id, job.clientId, job.name, job.description, job.colorHex, job.createdAt, job.archived,
     client.name AS clientName, client.colorHex AS clientColorHex,
     client.createdAt AS clientCreatedAt, client.archived AS clientArchived,
     MAX(timeEntry.startedAt) AS lastUsedAt

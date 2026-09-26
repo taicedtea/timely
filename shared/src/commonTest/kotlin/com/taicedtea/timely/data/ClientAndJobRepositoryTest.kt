@@ -42,22 +42,22 @@ class ClientAndJobRepositoryTest {
     fun blankDescriptionIsStoredAsNull() = runTest {
         val g = TestGraph()
         val client = g.clients.addClient("Totim", "#FFB385")
-        val job = g.jobs.addJob(client.id, "Web App", "   ")
+        val job = g.jobs.addJob(client.id, "Web App", "   ", "#9CCBEB")
         assertNull(job.description)
     }
 
     @Test
     fun jobNeedsAnExistingClient() = runTest {
         val g = TestGraph()
-        assertFailsWith<IllegalArgumentException> { g.jobs.addJob(clientId = 99, name = "Ghost", description = null) }
+        assertFailsWith<IllegalArgumentException> { g.jobs.addJob(clientId = 99, name = "Ghost", description = null, colorHex = "#9CCBEB") }
     }
 
     @Test
     fun jobTotalsAreDerivedFromFinishedEntries() = runTest {
         val g = TestGraph()
         val client = g.clients.addClient("Totim", "#FFB385")
-        val mobile = g.jobs.addJob(client.id, "Mobile App", "iOS and Android App, KMP")
-        val web = g.jobs.addJob(client.id, "Web App", "Desktop app")
+        val mobile = g.jobs.addJob(client.id, "Mobile App", "iOS and Android App, KMP", "#9CCBEB")
+        val web = g.jobs.addJob(client.id, "Web App", "Desktop app", "#9CCBEB")
 
         g.timeOn(mobile.id, 2.hours)
         g.timeOn(mobile.id, 30.minutes)
@@ -74,8 +74,8 @@ class ClientAndJobRepositoryTest {
         val g = TestGraph()
         val totim = g.clients.addClient("Totim", "#FFB385")
         val other = g.clients.addClient("Search & Design", "#6A9B7A")
-        val totimJob = g.jobs.addJob(totim.id, "iOS App", null)
-        val otherJob = g.jobs.addJob(other.id, "Site", null)
+        val totimJob = g.jobs.addJob(totim.id, "iOS App", null, "#9CCBEB")
+        val otherJob = g.jobs.addJob(other.id, "Site", null, "#9CCBEB")
         g.timeOn(totimJob.id, 1.hours)
         g.timeOn(otherJob.id, 3.hours)
 
@@ -89,10 +89,10 @@ class ClientAndJobRepositoryTest {
         val g = TestGraph()
         val totim = g.clients.addClient("Totim", "#FFB385")
         val sd = g.clients.addClient("Search & Design", "#6A9B7A")
-        val a = g.jobs.addJob(totim.id, "iOS App", null)
-        val b = g.jobs.addJob(sd.id, "Brand", null)
-        val c = g.jobs.addJob(sd.id, "Site", null)
-        val d = g.jobs.addJob(totim.id, "Web App", null)
+        val a = g.jobs.addJob(totim.id, "iOS App", null, "#9CCBEB")
+        val b = g.jobs.addJob(sd.id, "Brand", null, "#9CCBEB")
+        val c = g.jobs.addJob(sd.id, "Site", null, "#9CCBEB")
+        val d = g.jobs.addJob(totim.id, "Web App", null, "#9CCBEB")
 
         g.timeOn(a.id, 10.minutes)
         g.timeOn(b.id, 10.minutes)
@@ -110,9 +110,9 @@ class ClientAndJobRepositoryTest {
         val g = TestGraph()
         val totim = g.clients.addClient("Totim", "#FFB385")
         val sd = g.clients.addClient("Search & Design", "#6A9B7A")
-        val a = g.jobs.addJob(totim.id, "iOS App", null)
-        val b = g.jobs.addJob(sd.id, "Brand", null)
-        val c = g.jobs.addJob(totim.id, "Web App", null)
+        val a = g.jobs.addJob(totim.id, "iOS App", null, "#9CCBEB")
+        val b = g.jobs.addJob(sd.id, "Brand", null, "#9CCBEB")
+        val c = g.jobs.addJob(totim.id, "Web App", null, "#9CCBEB")
         g.timeOn(a.id, 10.minutes)
         g.timeOn(b.id, 10.minutes)
         g.timeOn(c.id, 10.minutes)
@@ -128,7 +128,7 @@ class ClientAndJobRepositoryTest {
     fun noRecentJobsBeforeAnythingIsTimed() = runTest {
         val g = TestGraph()
         val client = g.clients.addClient("Totim", "#FFB385")
-        g.jobs.addJob(client.id, "iOS App", null)
+        g.jobs.addJob(client.id, "iOS App", null, "#9CCBEB")
         assertTrue(g.jobs.observeRecentJobs().first().isEmpty())
         assertNull(g.jobs.getLastJob())
     }
@@ -140,4 +140,23 @@ internal suspend fun TestGraph.timeOn(jobId: Long, length: kotlin.time.Duration)
     clock.advance(length)
     timer.stop(started.entry.id)
     clock.advance(1.minutes)
+}
+
+class JobColorTest {
+    @Test
+    fun jobColorIsStoredNormalized() = runTest {
+        val g = TestGraph()
+        val client = g.clients.addClient("Totim", "#FFB385")
+        val job = g.jobs.addJob(client.id, "iOS App", null, "#3e625f")
+        assertEquals("#3E625F", job.colorHex)
+        g.jobs.updateJob(job.id, "iOS App", null, "#F4A6B7")
+        assertEquals("#F4A6B7", g.jobs.getJob(job.id)?.colorHex)
+    }
+
+    @Test
+    fun badJobColorIsRejected() = runTest {
+        val g = TestGraph()
+        val client = g.clients.addClient("Totim", "#FFB385")
+        assertFailsWith<IllegalArgumentException> { g.jobs.addJob(client.id, "iOS App", null, "blue") }
+    }
 }

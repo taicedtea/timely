@@ -1,0 +1,36 @@
+-- A pause inside a time entry. resumedAt IS NULL means the entry is paused right now.
+CREATE TABLE pause (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    entryId INTEGER NOT NULL REFERENCES timeEntry(id),
+    pausedAt INTEGER NOT NULL,
+    resumedAt INTEGER
+);
+
+CREATE INDEX pause_entryId ON pause(entryId);
+
+selectByEntry:
+SELECT * FROM pause WHERE entryId = ? ORDER BY pausedAt ASC;
+
+selectByJob:
+SELECT pause.*
+FROM pause
+JOIN timeEntry ON timeEntry.id = pause.entryId
+WHERE timeEntry.jobId = ?
+ORDER BY pause.pausedAt ASC;
+
+selectByClient:
+SELECT pause.*
+FROM pause
+JOIN timeEntry ON timeEntry.id = pause.entryId
+JOIN job ON job.id = timeEntry.jobId
+WHERE job.clientId = ?
+ORDER BY pause.pausedAt ASC;
+
+insert:
+INSERT INTO pause (entryId, pausedAt, resumedAt) VALUES (?, ?, NULL);
+
+closeOpen:
+UPDATE pause SET resumedAt = :resumedAt WHERE entryId = :entryId AND resumedAt IS NULL;
+
+deleteByEntry:
+DELETE FROM pause WHERE entryId = ?;

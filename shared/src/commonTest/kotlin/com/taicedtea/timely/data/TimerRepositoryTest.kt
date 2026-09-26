@@ -19,7 +19,7 @@ class TimerRepositoryTest {
 
     private suspend fun TestGraph.oneJob(): Long {
         val client = clients.addClient("Totim", "#FFB385")
-        return jobs.addJob(client.id, "iOS App", null).id
+        return jobs.addJob(client.id, "iOS App", null, "#9CCBEB").id
     }
 
     @Test
@@ -119,8 +119,8 @@ class TimerRepositoryTest {
     fun resumeLastJobStartsTheMostRecentlyTimedJob() = runTest {
         val g = TestGraph()
         val client = g.clients.addClient("Totim", "#FFB385")
-        val ios = g.jobs.addJob(client.id, "iOS App", null)
-        val web = g.jobs.addJob(client.id, "Web App", null)
+        val ios = g.jobs.addJob(client.id, "iOS App", null, "#9CCBEB")
+        val web = g.jobs.addJob(client.id, "Web App", null, "#9CCBEB")
         g.timeOn(ios.id, 1.hours)
         g.timeOn(web.id, 1.hours)
 

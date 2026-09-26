@@ -16,13 +16,15 @@ data class Job(
     val clientId: Long,
     val name: String,
     val description: String?,
+    val colorHex: String,
     val createdAt: Instant,
     val archived: Boolean,
 )
 
 /**
- * One stretch of tracked time. [endedAt] == null means this is the running timer.
+ * One work session. [endedAt] == null means this is the active timer (running or paused).
  * [jobId] == null means it came from a Quick Timer and hasn't been assigned yet.
+ * Time spent in [pauses] doesn't count toward the session's duration.
  */
 data class TimeEntry(
     val id: Long,
@@ -31,9 +33,19 @@ data class TimeEntry(
     val endedAt: Instant?,
     val notes: String?,
     val createdAt: Instant,
+    val pauses: List<Pause> = emptyList(),
 ) {
     val isActive: Boolean get() = endedAt == null
+    val isPaused: Boolean get() = isActive && pauses.any { it.resumedAt == null }
 }
+
+/** A break inside a session. [resumedAt] == null means the session is paused right now. */
+data class Pause(
+    val id: Long,
+    val entryId: Long,
+    val pausedAt: Instant,
+    val resumedAt: Instant?,
+)
 
 /** A job plus its total tracked time (completed entries only). */
 data class JobWithTotal(
