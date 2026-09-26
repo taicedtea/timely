@@ -140,3 +140,13 @@ fun Rgb.ensureReadable(): Rgb {
     }
     return candidate
 }
+
+/**
+ * A deeper shade of a color, for action bars on that color (SUBMIT, ADD): darker on light
+ * colors, lighter on dark ones, so the bar stays in the client's or job's palette but stands
+ * apart from the screen. Nudged if needed so its label stays readable.
+ */
+fun Rgb.accent(): Rgb {
+    val shade = if (isLight()) blend(Rgb(0, 0, 0), this, 0.2f) else blend(Rgb(255, 255, 255), this, 0.16f)
+    return shade.ensureReadable()
+}

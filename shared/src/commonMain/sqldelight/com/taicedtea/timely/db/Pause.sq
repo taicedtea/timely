@@ -34,3 +34,14 @@ UPDATE pause SET resumedAt = :resumedAt WHERE entryId = :entryId AND resumedAt I
 
 deleteByEntry:
 DELETE FROM pause WHERE entryId = ?;
+
+selectAll:
+SELECT * FROM pause ORDER BY pausedAt ASC;
+
+deleteByJob:
+DELETE FROM pause WHERE entryId IN (SELECT id FROM timeEntry WHERE jobId = ?);
+
+deleteByClient:
+DELETE FROM pause WHERE entryId IN (
+    SELECT timeEntry.id FROM timeEntry JOIN job ON job.id = timeEntry.jobId WHERE job.clientId = ?
+);

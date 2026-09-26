@@ -77,6 +77,15 @@ class JobRepository(
         queries.setArchived(archived.toFlag(), id)
     }
 
+    /** Permanently deletes the job with all of its sessions and pauses. The UI confirms first. */
+    suspend fun deleteJob(id: Long) = withContext(dispatcher) {
+        db.transaction {
+            db.pauseQueries.deleteByJob(id)
+            db.timeEntryQueries.deleteByJob(id)
+            queries.delete(id)
+        }
+    }
+
     /** Takes a job out of Recent. Its history stays, and it comes back the next time it's timed. */
     suspend fun hideFromRecent(id: Long) = withContext(dispatcher) {
         queries.hideFromRecent(clock.now().toEpochMilliseconds(), id)

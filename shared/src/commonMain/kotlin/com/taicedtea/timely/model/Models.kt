@@ -59,3 +59,12 @@ data class RecentJob(
     val client: Client,
     val lastUsedAt: Instant,
 )
+
+/** A finished session with the names and colors needed to show it in the history list. */
+data class HistoryEntry(
+    val entry: TimeEntry,
+    val jobName: String?,
+    val jobColorHex: String?,
+    val clientName: String?,
+    val clientColorHex: String?,
+)

@@ -222,3 +222,31 @@ class TimerRepositoryTest {
         assertEquals(1, g.timer.observeEntriesStartedBetween(dayStart, nextDay).first().size)
     }
 }
+
+class EndAtTest {
+    @Test
+    fun endsWhenTheHoldFinishedNotWhenNotesWereSubmitted() = runTest {
+        val g = TestGraph()
+        val client = g.clients.addClient("Totim", "#FFB186")
+        val job = g.jobs.addJob(client.id, "iOS App", null, "#FFB186")
+        val entry = assertIs<StartResult.Started>(g.timer.start(job.id)).entry
+        g.clock.advance(1.hours)
+        val holdFinished = g.clock.now()
+        g.clock.advance(3.minutes) // writing notes
+
+        val done = g.timer.stop(entry.id, at = holdFinished)
+        assertEquals(holdFinished, done.endedAt)
+        assertEquals(1.hours, done.duration(g.clock.now()))
+    }
+
+    @Test
+    fun anEndTimeInTheFutureIsClampedToNow() = runTest {
+        val g = TestGraph()
+        val client = g.clients.addClient("Totim", "#FFB186")
+        val job = g.jobs.addJob(client.id, "iOS App", null, "#FFB186")
+        val entry = assertIs<StartResult.Started>(g.timer.start(job.id)).entry
+        g.clock.advance(10.minutes)
+        val done = g.timer.stop(entry.id, at = g.clock.now() + 1.hours)
+        assertEquals(g.clock.now(), done.endedAt)
+    }
+}

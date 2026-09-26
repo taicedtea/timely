@@ -128,3 +128,22 @@ class CustomColorTest {
         }
     }
 }
+
+class AccentTest {
+    @Test
+    fun accentIsDarkerOnLightColorsAndLighterOnDarkOnes() {
+        val peach = Rgb.fromHex("#FFB186")!!
+        val harbor = Rgb.fromHex("#3F5470")!!
+        assertTrue(peach.accent().luminance() < peach.luminance())
+        assertTrue(harbor.accent().luminance() > harbor.luminance())
+    }
+
+    @Test
+    fun accentLabelsAreAlwaysReadable() {
+        val random = Random(5)
+        val colors = LightPastels + DarkPastels + List(2000) { Rgb(random.nextInt(256), random.nextInt(256), random.nextInt(256)).ensureReadable().toHex() }
+        colors.map { Rgb.fromHex(it)!!.accent() }.forEach { bar ->
+            assertTrue(contrast(readableTextOn(bar), bar) >= MinTextContrast, "label on ${bar.toHex()}")
+        }
+    }
+}

@@ -49,3 +49,9 @@ GROUP BY job.id
 HAVING job.hiddenFromRecentAt IS NULL OR MAX(timeEntry.startedAt) >= job.hiddenFromRecentAt
 ORDER BY lastUsedAt DESC
 LIMIT :limit;
+
+delete:
+DELETE FROM job WHERE id = ?;
+
+deleteByClient:
+DELETE FROM job WHERE clientId = ?;

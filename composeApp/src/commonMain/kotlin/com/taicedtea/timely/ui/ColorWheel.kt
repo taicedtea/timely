@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +36,7 @@ import com.taicedtea.timely.color.ensureReadable
 import com.taicedtea.timely.theme.TimelyColors
 import com.taicedtea.timely.theme.TimelyTheme
 import com.taicedtea.timely.theme.colorFromHex
-import com.taicedtea.timely.theme.surfaceColors
+import com.taicedtea.timely.theme.whiteWashButton
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -49,7 +50,11 @@ import kotlin.math.sin
  * actually get: if the pick would make text hard to read, it's nudged lighter or darker.
  */
 @Composable
-fun ColorWheelPicker(initial: String, onDone: (String) -> Unit) {
+fun ColorWheelPicker(
+    initial: String,
+    onChange: (String) -> Unit,
+    onDone: (String) -> Unit,
+) {
     val start = remember(initial) { colorFromHex(initial).toHsv() }
     var hue by remember { mutableFloatStateOf(start[0]) }
     var saturation by remember { mutableFloatStateOf(start[1]) }
@@ -57,6 +62,8 @@ fun ColorWheelPicker(initial: String, onDone: (String) -> Unit) {
 
     val picked = Color.hsv(hue, saturation, brightness)
     val finalHex = picked.toRgb().ensureReadable().toHex()
+    // The sheet follows the wheel live.
+    LaunchedEffect(finalHex) { onChange(finalHex) }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -65,7 +72,7 @@ fun ColorWheelPicker(initial: String, onDone: (String) -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             HueSaturationWheel(hue, saturation, brightness) { h, s -> hue = h; saturation = s }
-            DoneSwatch(finalHex, onClick = { onDone(finalHex) })
+            DoneButton(finalHex, onClick = { onDone(finalHex) })
         }
         BrightnessBar(hue, saturation, brightness) { brightness = it }
     }
@@ -118,19 +125,19 @@ private fun BrightnessBar(hue: Float, saturation: Float, brightness: Float, onCh
     }
 }
 
-/** A big preview of the final color. Tap it to use it. */
+/** A soft, see-through white circle. The sheet behind it (in [sheetHex]) already previews the color. */
 @Composable
-private fun DoneSwatch(hex: String, onClick: () -> Unit) {
-    val colors = surfaceColors(hex)
+private fun DoneButton(sheetHex: String, onClick: () -> Unit) {
+    val (wash, textColor) = whiteWashButton(sheetHex)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(76.dp)
             .clip(CircleShape)
-            .background(colors.background)
+            .background(wash)
             .pointerInput(Unit) { detectTapGestures { onClick() } },
     ) {
-        Text("Done", style = TimelyTheme.type.body, color = colors.text)
+        Text("Done", style = TimelyTheme.type.body, color = textColor)
     }
 }
 

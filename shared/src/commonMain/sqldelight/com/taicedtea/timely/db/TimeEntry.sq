@@ -51,3 +51,22 @@ UPDATE timeEntry SET startedAt = ?, endedAt = ? WHERE id = ?;
 
 delete:
 DELETE FROM timeEntry WHERE id = ?;
+
+deleteByJob:
+DELETE FROM timeEntry WHERE jobId = ?;
+
+deleteByClient:
+DELETE FROM timeEntry WHERE jobId IN (SELECT id FROM job WHERE clientId = ?);
+
+-- Finished sessions, newest first, with their job and client, for the history list.
+-- :clientId NULL means every client.
+selectHistory:
+SELECT
+    timeEntry.*,
+    job.name AS jobName, job.colorHex AS jobColorHex,
+    client.name AS clientName, client.colorHex AS clientColorHex
+FROM timeEntry
+LEFT JOIN job ON job.id = timeEntry.jobId
+LEFT JOIN client ON client.id = job.clientId
+WHERE timeEntry.endedAt IS NOT NULL AND (:clientId IS NULL OR job.clientId = :clientId)
+ORDER BY timeEntry.startedAt DESC;

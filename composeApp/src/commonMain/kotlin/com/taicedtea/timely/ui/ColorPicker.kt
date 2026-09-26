@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.taicedtea.timely.color.DarkPastels
 import com.taicedtea.timely.color.LightPastels
-import com.taicedtea.timely.theme.TimelyColors
 import com.taicedtea.timely.theme.TimelyTheme
 import com.taicedtea.timely.theme.colorFromHex
 import com.taicedtea.timely.theme.surfaceColors
@@ -46,7 +45,9 @@ import com.taicedtea.timely.theme.surfaceColors
 fun ColorPicker(
     selected: String,
     suggested: String,
+    ringColor: Color,
     onSelect: (String) -> Unit,
+    onPreview: (String?) -> Unit,
     onShuffle: () -> Unit,
 ) {
     var isWheelOpen by remember { mutableStateOf(false) }
@@ -56,8 +57,10 @@ fun ColorPicker(
         if (wheelOpen) {
             ColorWheelPicker(
                 initial = selected,
+                onChange = onPreview,
                 onDone = { hex ->
                     onSelect(hex)
+                    onPreview(null)
                     isWheelOpen = false
                 },
             )
@@ -67,11 +70,11 @@ fun ColorPicker(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    ShufflePill(suggested, isSelected = selected == suggested, onClick = onShuffle)
-                    LightPastels.take(6).forEach { hex -> Swatch(hex, selected == hex) { onSelect(hex) } }
+                    ShufflePill(suggested, isSelected = selected == suggested, ringColor = ringColor, onClick = onShuffle)
+                    LightPastels.take(6).forEach { hex -> Swatch(hex, selected == hex, ringColor) { onSelect(hex) } }
                 }
                 Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    DarkPastels.take(7).forEach { hex -> Swatch(hex, selected == hex) { onSelect(hex) } }
+                    DarkPastels.take(7).forEach { hex -> Swatch(hex, selected == hex, ringColor) { onSelect(hex) } }
                     RainbowSwatch(customHex = selected.takeIf { isCustom }, onClick = { isWheelOpen = true })
                 }
             }
@@ -83,7 +86,7 @@ private val SwatchSize = 36.dp
 
 /** The random color, labeled "Shuffle". Tapping selects it, or rolls a new one if it's already selected. */
 @Composable
-private fun ShufflePill(hex: String, isSelected: Boolean, onClick: () -> Unit) {
+private fun ShufflePill(hex: String, isSelected: Boolean, ringColor: Color, onClick: () -> Unit) {
     val colors = surfaceColors(hex)
     Box(
         contentAlignment = Alignment.Center,
@@ -91,7 +94,7 @@ private fun ShufflePill(hex: String, isSelected: Boolean, onClick: () -> Unit) {
             .height(SwatchSize)
             .width(SwatchSize * 2 + 6.dp)
             .clickable(onClick = onClick)
-            .selectionRing(isSelected, RoundedCornerShape(50))
+            .selectionRing(isSelected, ringColor, RoundedCornerShape(50))
             .clip(RoundedCornerShape(50))
             .background(colors.background),
     ) {
@@ -99,17 +102,20 @@ private fun ShufflePill(hex: String, isSelected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Selected swatches get a dark ring with a gap, which reads on light and dark colors alike (and on the sheet). */
-private fun Modifier.selectionRing(isSelected: Boolean, shape: androidx.compose.ui.graphics.Shape) =
-    if (isSelected) border(2.dp, TimelyColors.Ink, shape).padding(4.dp) else this
+/**
+ * Selected swatches get a ring with a gap. The ring is the sheet's readable text color, so it
+ * shows against the sheet whatever color the sheet has become.
+ */
+private fun Modifier.selectionRing(isSelected: Boolean, color: Color, shape: androidx.compose.ui.graphics.Shape) =
+    if (isSelected) border(2.dp, color, shape).padding(4.dp) else this
 
 @Composable
-private fun Swatch(hex: String, isSelected: Boolean, onClick: () -> Unit) {
+private fun Swatch(hex: String, isSelected: Boolean, ringColor: Color, onClick: () -> Unit) {
     Box(
         Modifier
             .size(SwatchSize)
             .clickable(onClick = onClick)
-            .selectionRing(isSelected, CircleShape)
+            .selectionRing(isSelected, ringColor, CircleShape)
             .clip(CircleShape)
             .background(colorFromHex(hex)),
     )

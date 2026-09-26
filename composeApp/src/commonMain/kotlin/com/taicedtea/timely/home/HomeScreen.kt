@@ -32,20 +32,23 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taicedtea.timely.theme.Emphasis
-import com.taicedtea.timely.theme.HomeHeaderColor
+import com.taicedtea.timely.theme.colorFromHex
 import com.taicedtea.timely.theme.surfaceColors
 import com.taicedtea.timely.theme.Spacing
-import com.taicedtea.timely.theme.TimelyColors
 import com.taicedtea.timely.theme.TimelyTheme
 import com.taicedtea.timely.ui.CalendarIcon
 import com.taicedtea.timely.ui.ClockText
+import com.taicedtea.timely.ui.ConfirmDeleteDialog
 import com.taicedtea.timely.ui.PlusIcon
+import com.taicedtea.timely.ui.SwipeableRibbon
+import com.taicedtea.timely.ui.StatusBarIcons
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun HomeScreen(
     onOpenClient: (clientId: Long, startAddingJob: Boolean) -> Unit,
     onOpenTimer: (jobId: Long) -> Unit,
+    onOpenHistory: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -59,7 +62,9 @@ fun HomeScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(TimelyColors.AppGreen)) {
+    val palette = TimelyTheme.palette
+    StatusBarIcons(dark = palette.isDay)
+    Column(Modifier.fillMaxSize().background(palette.background)) {
         Column(
             Modifier
                 .weight(1f)
@@ -75,6 +80,7 @@ fun HomeScreen(
                         items = state.recent,
                         onClick = viewModel::onRecentClick,
                         onRemove = viewModel::onRemoveFromRecent,
+                        onOpenHistory = onOpenHistory,
                     )
                     Spacer(Modifier.height(32.dp))
                 }
@@ -82,6 +88,7 @@ fun HomeScreen(
                     clients = state.clients,
                     onAddClick = viewModel::onAddClientClick,
                     onClientClick = viewModel::onClientClick,
+                    onDeleteClient = viewModel::onDeleteClientRequest,
                 )
             }
         }
@@ -96,6 +103,9 @@ fun HomeScreen(
             onCreate = viewModel::onCreateClient,
         )
     }
+    state.confirmDelete?.let {
+        ConfirmDeleteDialog(it, onConfirm = viewModel::onConfirmDelete, onDismiss = viewModel::onCancelDelete)
+    }
 }
 
 @Composable
@@ -103,7 +113,7 @@ private fun Wordmark() {
     Text(
         text = "Timely",
         style = TimelyTheme.type.wordmark,
-        color = TimelyColors.Paper.copy(alpha = Emphasis.Wordmark),
+        color = TimelyTheme.palette.wordmark,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )
@@ -115,7 +125,7 @@ private fun SectionHeader(title: String, trailing: @Composable () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(start = Spacing.homeEdge, end = Spacing.homeEdge),
     ) {
-        Text(title, style = TimelyTheme.type.homeHeader, color = HomeHeaderColor, modifier = Modifier.weight(1f))
+        Text(title, style = TimelyTheme.type.homeHeader, color = TimelyTheme.palette.header, modifier = Modifier.weight(1f))
         trailing()
     }
 }
@@ -137,18 +147,20 @@ private fun RecentSection(
     items: List<RecentItem>,
     onClick: (jobId: Long) -> Unit,
     onRemove: (jobId: Long) -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     SectionHeader("Recent") {
-        // TODO(phase 6): open the all-clients Calendar.
-        CalendarIcon(HomeHeaderColor, width = 37.dp)
+        // Opens the history of every session. TODO(phase 6): becomes the Calendar.
+        CalendarIcon(TimelyTheme.palette.header, width = 37.dp, modifier = Modifier.clickable(onClick = onOpenHistory))
     }
     Spacer(Modifier.height(14.dp))
     RibbonList {
         items(items, key = { it.jobId }) { item ->
+            // Swiping here only takes the job out of Recent; its history stays.
             SwipeableRibbon(
-                colorHex = item.colorHex,
+                color = colorFromHex(item.colorHex),
                 onClick = { onClick(item.jobId) },
-                onRemove = { onRemove(item.jobId) },
+                onDelete = { onRemove(item.jobId) },
             ) {
                 RecentLabel(item)
             }
@@ -178,17 +190,18 @@ private fun ClientsSection(
     clients: List<ClientItem>,
     onAddClick: () -> Unit,
     onClientClick: (Long) -> Unit,
+    onDeleteClient: (Long) -> Unit,
 ) {
     SectionHeader("Clients") {
         Box(Modifier.clickable(onClick = onAddClick).padding(8.dp)) {
-            PlusIcon(HomeHeaderColor, iconSize = 29.dp)
+            PlusIcon(TimelyTheme.palette.header, iconSize = 29.dp)
         }
     }
     if (clients.isEmpty()) {
         Text(
             text = "Add your first client!",
             style = TimelyTheme.type.listMedium,
-            color = TimelyColors.Paper,
+            color = TimelyTheme.palette.text,
             modifier = Modifier.padding(start = Spacing.homeEdge, top = 16.dp),
         )
         return
@@ -196,7 +209,12 @@ private fun ClientsSection(
     Spacer(Modifier.height(14.dp))
     RibbonList {
         items(clients, key = { it.id }) { client ->
-            Ribbon(colorHex = client.colorHex, onClick = { onClientClick(client.id) }) {
+            // Swiping a client deletes it for real, after a confirmation.
+            SwipeableRibbon(
+                color = colorFromHex(client.colorHex),
+                onClick = { onClientClick(client.id) },
+                onDelete = { onDeleteClient(client.id) },
+            ) {
                 Text(
                     client.name,
                     style = TimelyTheme.type.ribbon,
@@ -215,12 +233,17 @@ private fun ClientsSection(
  */
 @Composable
 private fun BottomPanel(panel: PanelState, onClick: () -> Unit) {
+    // In the job's color when there's a job to resume or one running; otherwise a quiet shade of the app palette.
+    val palette = TimelyTheme.palette
+    val jobColors = panel.colorHex?.let { surfaceColors(it) }
+    val background = jobColors?.background ?: palette.panel
+    val text = jobColors?.text ?: palette.panelText
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .background(TimelyColors.PanelGreen)
+            .background(background)
             .clickable(enabled = panel.isEnabled, onClick = onClick)
             .navigationBarsPadding()
             .height(PanelHeight),
@@ -228,12 +251,12 @@ private fun BottomPanel(panel: PanelState, onClick: () -> Unit) {
         Text(
             text = panel.label(),
             style = TimelyTheme.type.panelLabel,
-            color = TimelyColors.Paper,
+            color = text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = Spacing.homeEdge),
         )
-        ClockText(panel.time, color = TimelyColors.Paper.copy(alpha = if (panel.isLive) Emphasis.Full else Emphasis.Faint))
+        ClockText(panel.time, color = text.copy(alpha = if (panel.isLive) Emphasis.Full else Emphasis.Faint))
     }
 }
 

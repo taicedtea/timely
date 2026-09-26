@@ -2,6 +2,7 @@ package com.taicedtea.timely
 
 import com.taicedtea.timely.client.ClientDetailViewModel
 import com.taicedtea.timely.di.sharedModule
+import com.taicedtea.timely.history.HistoryViewModel
 import com.taicedtea.timely.home.HomeViewModel
 import com.taicedtea.timely.timer.TimerViewModel
 import org.koin.core.KoinApplication
@@ -17,7 +18,9 @@ val appModule = module {
         ClientDetailViewModel(clientId, startAddingJob, get(), get(), get())
     }
     viewModel { (jobId: Long) -> TimerViewModel(jobId, get(), get(), get(), get()) }
-    viewModel { AppViewModel(get()) }
+    viewModel { AppViewModel(get(), get()) }
+    // clientId -1 means every client (Koin parameters can't carry null reliably).
+    viewModel { (clientId: Long) -> HistoryViewModel(clientId.takeIf { it >= 0 }, get(), get()) }
 }
 
 /** Starts dependency injection. Each platform passes in its own pieces (like the database driver). */

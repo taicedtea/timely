@@ -10,6 +10,7 @@ import com.taicedtea.timely.data.JobRepository
 import com.taicedtea.timely.data.StartResult
 import com.taicedtea.timely.data.TimerRepository
 import com.taicedtea.timely.time.toClockParts
+import com.taicedtea.timely.ui.ConfirmDelete
 import com.taicedtea.timely.time.workedTicks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -33,6 +34,7 @@ data class HomeUiState(
     val clients: List<ClientItem> = emptyList(),
     val addClient: AddClientForm? = null,
     val panel: PanelState = PanelState(),
+    val confirmDelete: ConfirmDelete? = null,
 ) {
     val hasRecent: Boolean get() = recent.isNotEmpty()
     val hasClients: Boolean get() = clients.isNotEmpty()
@@ -47,6 +49,8 @@ data class PanelState(
     val action: String = "start last job",
     val clientName: String? = null,
     val jobName: String? = null,
+    /** The job's color; null when there's no job yet (the panel uses the app palette). */
+    val colorHex: String? = null,
     val time: String = "00:00:00",
     val isLive: Boolean = false,
     val isEnabled: Boolean = false,
@@ -74,6 +78,8 @@ class HomeViewModel(
 ) : ViewModel() {
 
     private val addClientForm = MutableStateFlow<AddClientForm?>(null)
+    /** A client waiting on "Delete?" confirmation. */
+    private val pendingDelete = MutableStateFlow<Pair<Long, ConfirmDelete>?>(null)
     private val effectChannel = Channel<HomeEffect>(Channel.BUFFERED)
     val effects: Flow<HomeEffect> = effectChannel.receiveAsFlow()
 
@@ -82,17 +88,19 @@ class HomeViewModel(
     /** The active session (if any) with its live time and "Client / Job" label. */
     private val live: Flow<PanelState?> = timerRepository.observeActiveEntry().flatMapLatest { entry ->
         if (entry == null) return@flatMapLatest flowOf(null)
-        val names: Flow<Pair<String, String?>> = when (val jobId = entry.jobId) {
-            null -> flowOf("Quick Timer" to null)
+        val names: Flow<Triple<String, String?, String?>> = when (val jobId = entry.jobId) {
+            null -> flowOf(Triple("Quick Timer", null, null))
             else -> jobRepository.observeJob(jobId).flatMapLatest { job ->
-                if (job == null) flowOf("" to null) else clientRepository.observeClient(job.clientId).map { it?.name.orEmpty() to job.name }
+                if (job == null) flowOf(Triple("", null, null))
+                else clientRepository.observeClient(job.clientId).map { Triple(it?.name.orEmpty(), job.name, job.colorHex) }
             }
         }
-        combine(names, clock.workedTicks(entry)) { (client, job), worked ->
+        combine(names, clock.workedTicks(entry)) { (client, job, color), worked ->
             PanelState(
                 action = if (entry.isPaused) "Paused" else "",
                 clientName = client,
                 jobName = job,
+                colorHex = color,
                 time = worked.toClockParts().format(),
                 isLive = !entry.isPaused,
                 isEnabled = true,
@@ -103,17 +111,18 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = combine(
         clientRepository.observeClients(),
         recentJobs,
-        addClientForm,
+        combine(addClientForm, pendingDelete, ::Pair),
         live,
-    ) { clients, recent, addForm, livePanel ->
+    ) { clients, recent, (addForm, delete), livePanel ->
         HomeUiState(
             isLoading = false,
             recent = recent.map { RecentItem(it.job.id, it.client.name, it.job.name, it.job.colorHex) },
             clients = clients.map { ClientItem(it.id, it.name, it.colorHex) },
             addClient = addForm,
             panel = livePanel ?: recent.firstOrNull()?.let {
-                PanelState(action = "Resume", clientName = it.client.name, jobName = it.job.name, isEnabled = true)
+                PanelState(action = "Resume", clientName = it.client.name, jobName = it.job.name, colorHex = it.job.colorHex, isEnabled = true)
             } ?: PanelState(),
+            confirmDelete = delete?.second,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -151,6 +160,22 @@ class HomeViewModel(
     fun onClientClick(clientId: Long) {
         effectChannel.trySend(HomeEffect.OpenClient(clientId))
     }
+
+    fun onDeleteClientRequest(clientId: Long) {
+        val name = uiState.value.clients.firstOrNull { it.id == clientId }?.name ?: return
+        pendingDelete.value = clientId to ConfirmDelete(
+            title = "Delete $name?",
+            message = "This deletes $name, every job, and all of their sessions and notes. It can't be undone.",
+        )
+    }
+
+    fun onConfirmDelete() {
+        val (clientId, _) = pendingDelete.value ?: return
+        pendingDelete.value = null
+        viewModelScope.launch { clientRepository.deleteClient(clientId) }
+    }
+
+    fun onCancelDelete() { pendingDelete.value = null }
 
     /** Swiped out of Recent. The job and its history stay; it returns once it's timed again. */
     fun onRemoveFromRecent(jobId: Long) {

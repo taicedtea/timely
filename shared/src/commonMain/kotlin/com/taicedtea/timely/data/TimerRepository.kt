@@ -4,6 +4,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.taicedtea.timely.db.TimelyDatabase
+import com.taicedtea.timely.model.HistoryEntry
 import com.taicedtea.timely.model.TimeEntry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,6 +67,34 @@ class TimerRepository(
         queries.selectStartedBetween(from.toEpochMilliseconds(), until.toEpochMilliseconds())
             .asFlow().mapToList(dispatcher).map { rows -> rows.map { it.toModel(pausesOf(it.id)) } }
 
+    /** Finished sessions, newest first, for one client or (with null) everyone. */
+    fun observeHistory(clientId: Long?): Flow<List<HistoryEntry>> {
+        val pauses = if (clientId == null) pauseQueries.selectAll() else pauseQueries.selectByClient(clientId)
+        return combine(
+            queries.selectHistory(clientId).asFlow().mapToList(dispatcher),
+            pauses.asFlow().mapToList(dispatcher),
+        ) { rows, pauseRows ->
+            val byEntry = pauseRows.map { it.toModel() }.groupBy { it.entryId }
+            rows.map { row ->
+                HistoryEntry(
+                    entry = TimeEntry(
+                        id = row.id,
+                        jobId = row.jobId,
+                        startedAt = row.startedAt.toInstant(),
+                        endedAt = row.endedAt?.toInstant(),
+                        notes = row.notes,
+                        createdAt = row.createdAt.toInstant(),
+                        pauses = byEntry[row.id].orEmpty(),
+                    ),
+                    jobName = row.jobName,
+                    jobColorHex = row.jobColorHex,
+                    clientName = row.clientName,
+                    clientColorHex = row.clientColorHex,
+                )
+            }
+        }
+    }
+
     suspend fun getActiveEntry(): TimeEntry? = withContext(dispatcher) {
         queries.selectActive().executeAsOneOrNull()?.let { it.toModel(pausesOf(it.id)) }
     }
@@ -112,16 +141,20 @@ class TimerRepository(
     }
 
     /**
-     * Ends the timer and returns the finished entry. Ending while paused closes the pause at
-     * the same moment, so the paused stretch doesn't count. Calling it on an entry that has
-     * already ended does nothing, so a double tap can't move the end time.
+     * Ends the timer and returns the finished entry. [at] is when the user decided to end
+     * (e.g. when the hold-to-end finished, before they wrote notes); it defaults to now and
+     * can't be in the future. Ending while paused closes the pause at the same moment, so the
+     * paused stretch doesn't count. Calling it on an entry that has already ended does
+     * nothing, so a double tap can't move the end time.
      */
-    suspend fun stop(entryId: Long): TimeEntry = withContext(dispatcher) {
+    suspend fun stop(entryId: Long, at: Instant? = null): TimeEntry = withContext(dispatcher) {
         queries.transactionWithResult {
             val entry = requireNotNull(queries.selectById(entryId).executeAsOneOrNull()) { "No entry with id $entryId" }
             if (entry.endedAt == null) {
+                val now = clock.now().toEpochMilliseconds()
+                val requested = at?.toEpochMilliseconds()?.coerceAtMost(now) ?: now
                 // If the device clock moved backwards, end at the start rather than before it.
-                val endedAt = maxOf(clock.now().toEpochMilliseconds(), entry.startedAt)
+                val endedAt = maxOf(requested, entry.startedAt)
                 pauseQueries.closeOpen(resumedAt = endedAt, entryId = entryId)
                 queries.setEndedAt(endedAt, entryId)
             }

@@ -31,6 +31,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 private val FreshStartWindow = kotlin.time.Duration.parse("2s")
 
@@ -38,11 +39,11 @@ enum class TimerStage { Loading, Idle, Running, Paused, Finished }
 
 data class TimerUiState(
     val stage: TimerStage = TimerStage.Loading,
+    val clientId: Long? = null,
     val clientName: String = "",
     val jobName: String = "",
-    val colorHex: String = "#629677",
+    val colorHex: String = "#FAF9F6",
     val clock: String = "00:00:00",
-    val isHoldSheetOpen: Boolean = false,
     /** Another job's session is active, so this one can't start. */
     val blockedBy: BlockedBy? = null,
     val notes: String = "",
@@ -82,27 +83,41 @@ class TimerViewModel(
 
     private val timeZone = TimeZone.currentSystemDefault()
 
-    /** The session that was just ended here, kept until its notes are submitted or skipped. */
-    private val finished = MutableStateFlow<TimeEntry?>(null)
-    private val isHoldSheetOpen = MutableStateFlow(false)
+    /**
+     * When the user finished holding END. The session isn't ended yet: the notes page shows,
+     * SUBMIT ends it at this moment, and going back drops it so the timer carries on as if
+     * nothing happened. (If the app is killed on the notes page, the session is still running.)
+     */
+    private val pendingEnd = MutableStateFlow<PendingEnd?>(null)
+
+    /** When END was held to the top, and the time worked at that moment (frozen on the notes page). */
+    private data class PendingEnd(val at: Instant, val worked: Duration)
     private val notes = MutableStateFlow("")
 
     private val effectChannel = Channel<TimerEffect>(Channel.BUFFERED)
     val effects: Flow<TimerEffect> = effectChannel.receiveAsFlow()
 
-    private data class Heading(val clientName: String, val jobName: String, val colorHex: String)
+    private data class Heading(val clientId: Long, val clientName: String, val jobName: String, val colorHex: String)
 
     private val heading: Flow<Heading> = jobRepository.observeJob(jobId).filterNotNull().flatMapLatest { job ->
         clientRepository.observeClient(job.clientId).map { client ->
-            Heading(client?.name.orEmpty(), job.name, job.colorHex)
+            Heading(job.clientId, client?.name.orEmpty(), job.name, job.colorHex)
         }
     }
 
     private val active: Flow<TimeEntry?> = timerRepository.observeActiveEntry()
 
-    /** Time on the readout: the finished session, this job's live session, or zero. */
-    private val worked: Flow<Duration> = combine(active, finished) { entry, done -> done ?: entry?.takeIf { it.jobId == jobId } }
-        .flatMapLatest { entry -> if (entry == null) flowOf(Duration.ZERO) else clock.workedTicks(entry) }
+    private val ownActive: Flow<TimeEntry?> = active.map { entry -> entry?.takeIf { it.jobId == jobId } }
+
+    /** Time on the readout: frozen on the notes page, live while active, zero when idle. */
+    private val worked: Flow<Duration> = combine(ownActive, pendingEnd, ::Pair)
+        .flatMapLatest { (entry, pending) ->
+            when {
+                pending != null -> flowOf(pending.worked)
+                entry == null -> flowOf(Duration.ZERO)
+                else -> clock.workedTicks(entry)
+            }
+        }
 
     private val blockedBy: Flow<BlockedBy?> = active.flatMapLatest { entry ->
         when {
@@ -120,27 +135,28 @@ class TimerViewModel(
         entries.filter { !it.isActive }.map { it.toSessionItem() }
     }
 
-    private val stage: Flow<TimerStage> = combine(active, finished) { entry, done ->
+    private val stage: Flow<TimerStage> = combine(ownActive, pendingEnd) { entry, pending ->
         when {
-            done != null -> TimerStage.Finished
-            entry?.jobId == jobId && entry.isPaused -> TimerStage.Paused
-            entry?.jobId == jobId -> TimerStage.Running
-            else -> TimerStage.Idle
+            // Checked first so the notes page stays up while SUBMIT ends the session and closes.
+            pending != null -> TimerStage.Finished
+            entry == null -> TimerStage.Idle
+            entry.isPaused -> TimerStage.Paused
+            else -> TimerStage.Running
         }
     }
 
     val uiState: StateFlow<TimerUiState> = combine(
         combine(heading, stage, worked, ::Triple),
-        combine(isHoldSheetOpen, blockedBy, notes, ::Triple),
+        combine(blockedBy, notes, ::Pair),
         history,
-    ) { (head, stage, worked), (holdOpen, blocked, notes), history ->
+    ) { (head, stage, worked), (blocked, notes), history ->
         TimerUiState(
             stage = stage,
+            clientId = head.clientId,
             clientName = head.clientName,
             jobName = head.jobName,
             colorHex = head.colorHex,
             clock = worked.toClockParts().format(),
-            isHoldSheetOpen = holdOpen && (stage == TimerStage.Running || stage == TimerStage.Paused),
             blockedBy = blocked,
             notes = notes,
             history = history,
@@ -172,34 +188,44 @@ class TimerViewModel(
         uiState.value.blockedBy?.jobId?.let { effectChannel.trySend(TimerEffect.OpenTimer(it)) }
     }
 
-    fun onEndClick() { isHoldSheetOpen.value = true }
-
-    fun onHoldCancel() { isHoldSheetOpen.value = false }
-
-    /** The user held long enough: end the session and show the notes prompt. */
+    /** The user held END until the red reached the top: show the notes page. */
     fun onHoldComplete() {
         viewModelScope.launch {
             val entry = ownActiveEntry() ?: return@launch
-            finished.value = timerRepository.stop(entry.id)
-            isHoldSheetOpen.value = false
+            val now = clock.now()
+            pendingEnd.value = PendingEnd(now, entry.duration(now))
         }
+    }
+
+    /** Deletes one past session for good (swipe, then tap the trash). */
+    fun onDeleteSession(entryId: Long) {
+        viewModelScope.launch { timerRepository.deleteEntry(entryId) }
     }
 
     fun onNotesChange(text: String) { notes.value = text }
 
-    /** Saves the notes (blank is fine, the prompt is optional) and leaves the Timer. */
+    /** Ends the session at the moment the hold finished, saves the notes (blank is fine), and leaves. */
     fun onSubmit() {
-        val entry = finished.value ?: return
+        val pending = pendingEnd.value ?: return
         viewModelScope.launch {
+            val entry = ownActiveEntry() ?: return@launch
+            timerRepository.stop(entry.id, at = pending.at)
             timerRepository.setNotes(entry.id, notes.value)
             effectChannel.send(TimerEffect.Close)
         }
     }
 
-    /** Back closes the hold sheet first; otherwise it leaves (a running timer keeps running). */
+    /**
+     * On the notes page, back undoes the end: the timer is still running (or paused) as if END
+     * was never held. Anywhere else, back leaves the Timer; a running timer keeps running.
+     */
     fun onBack() {
-        if (isHoldSheetOpen.value) isHoldSheetOpen.value = false
-        else effectChannel.trySend(TimerEffect.Close)
+        if (pendingEnd.value != null) {
+            pendingEnd.value = null
+            notes.value = ""
+        } else {
+            effectChannel.trySend(TimerEffect.Close)
+        }
     }
 
     private suspend fun ownActiveEntry(): TimeEntry? =

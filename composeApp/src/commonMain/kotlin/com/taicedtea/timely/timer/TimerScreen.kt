@@ -41,8 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taicedtea.timely.theme.Spacing
 import com.taicedtea.timely.theme.SurfaceColors
-import com.taicedtea.timely.theme.TimelyColors
 import com.taicedtea.timely.theme.TimelyTheme
+import com.taicedtea.timely.theme.accentColors
 import com.taicedtea.timely.theme.bandColors
 import com.taicedtea.timely.theme.clockColors
 import com.taicedtea.timely.theme.clockColorsInCircle
@@ -51,6 +51,8 @@ import com.taicedtea.timely.ui.BackButton
 import com.taicedtea.timely.ui.BarButton
 import com.taicedtea.timely.ui.CalendarIcon
 import com.taicedtea.timely.ui.ClockText
+import com.taicedtea.timely.ui.dismissKeyboardOnTap
+import com.taicedtea.timely.ui.StatusBarIcons
 import com.taicedtea.timely.ui.TimelyTextField
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -61,6 +63,7 @@ fun TimerScreen(
     jobId: Long,
     onClose: () -> Unit,
     onOpenTimer: (jobId: Long) -> Unit,
+    onOpenHistory: (clientId: Long) -> Unit,
     viewModel: TimerViewModel = koinViewModel(key = "timer-$jobId") { parametersOf(jobId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,10 +76,11 @@ fun TimerScreen(
             }
         }
     }
-    // System back / iOS edge swipe closes the hold sheet before leaving.
-    BackHandler(enabled = state.isHoldSheetOpen) { viewModel.onHoldCancel() }
+    // On the notes page, system back / iOS edge swipe returns to the timer instead of leaving.
+    BackHandler(enabled = state.stage == TimerStage.Finished) { viewModel.onBack() }
 
     val colors = surfaceColors(state.colorHex)
+    StatusBarIcons(dark = colors.isLight)
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
         if (state.stage == TimerStage.Loading) return@BoxWithConstraints
         val pageHeight = maxHeight
@@ -89,7 +93,7 @@ fun TimerScreen(
             if (isFinished) {
                 NotesPage(state, colors, viewModel::onNotesChange, viewModel::onSubmit)
             } else {
-                TimerPage(state, colors, pageHeight, fullCircle, viewModel)
+                TimerPage(state, colors, pageHeight, fullCircle, viewModel, onOpenHistory)
             }
         }
         BackButton(colors.text, onClick = viewModel::onBack, modifier = Modifier.statusBarsPadding().padding(start = 8.dp, top = 8.dp))
@@ -103,6 +107,7 @@ private fun TimerPage(
     pageHeight: Dp,
     fullCircle: Dp,
     viewModel: TimerViewModel,
+    onOpenHistory: (clientId: Long) -> Unit,
 ) {
     // One value drives the whole start animation: circle size and digit strength. Opening a
     // session that's been going a while shows it full-size; one started a moment ago grows in.
@@ -122,7 +127,7 @@ private fun TimerPage(
             // The timer fills the first screen; history is below the fold.
             item {
                 Box(Modifier.fillMaxWidth().height(pageHeight)) {
-                    TimerHeader(state.clientName, state.jobName, colors)
+                    TimerHeader(state.clientName, state.jobName, colors, onOpenHistory = { state.clientId?.let(onOpenHistory) })
                     ClockFace(
                         time = state.clock,
                         progress = progress.value,
@@ -137,17 +142,16 @@ private fun TimerPage(
             }
             if (state.history.isNotEmpty()) {
                 item { SessionsHeader(colors) }
-                items(state.history, key = { it.id }) { SessionRow(it, historyColors) }
+                items(state.history, key = { it.id }) { SessionRow(it, historyColors, onDelete = { viewModel.onDeleteSession(it.id) }) }
             }
         }
-        EndBar(visible = state.isActive, onClick = viewModel::onEndClick)
-        HoldToEndSheet(visible = state.isHoldSheetOpen, onComplete = viewModel::onHoldComplete, onCancel = viewModel::onHoldCancel)
+        EndBar(visible = state.isActive, onHoldComplete = viewModel::onHoldComplete)
     }
 }
 
 /** Client name as the title and job name underneath, with the calendar shortcut (frame layout). */
 @Composable
-private fun TimerHeader(clientName: String, jobName: String, colors: SurfaceColors) {
+private fun TimerHeader(clientName: String, jobName: String, colors: SurfaceColors, onOpenHistory: (() -> Unit)? = null) {
     Column(Modifier.statusBarsPadding().padding(start = 32.dp, end = 32.dp, top = 56.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -158,8 +162,8 @@ private fun TimerHeader(clientName: String, jobName: String, colors: SurfaceColo
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            // TODO(phase 6): open this client's Calendar.
-            CalendarIcon(colors.text)
+            // Opens this client's session history. TODO(phase 6): becomes the Calendar.
+            CalendarIcon(colors.text, modifier = if (onOpenHistory != null) Modifier.clickable(onClick = onOpenHistory) else Modifier)
         }
         Text(jobName, style = TimelyTheme.type.timerSubtitle, color = colors.text, modifier = Modifier.padding(start = 13.dp))
     }
@@ -198,7 +202,8 @@ private fun NotesPage(
     onNotesChange: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().imePadding()) {
+    // Tapping anywhere outside the notes box lowers the keyboard.
+    Column(Modifier.fillMaxSize().imePadding().dismissKeyboardOnTap()) {
         TimerHeader(state.clientName, state.jobName, colors)
         Spacer(Modifier.height(40.dp))
         ClockText(state.clock, color = colors.text, modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -212,6 +217,6 @@ private fun NotesPage(
             minHeight = 200.dp,
         )
         Spacer(Modifier.weight(1f))
-        BarButton(label = "SUBMIT", color = TimelyColors.AppGreen, enabled = true, onClick = onSubmit)
+        BarButton(label = "SUBMIT", colors = accentColors(state.colorHex), enabled = true, onClick = onSubmit)
     }
 }

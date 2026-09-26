@@ -2,6 +2,8 @@ package com.taicedtea.timely.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
@@ -20,12 +22,22 @@ private val LocalTimelyType = staticCompositionLocalOf<TimelyType> {
     error("Wrap the UI in TimelyTheme { }")
 }
 
+private val LocalAppPalette = compositionLocalOf { appPalette(isDay = true) }
+
 object TimelyTheme {
     val type: TimelyType
         @Composable get() = LocalTimelyType.current
+
+    /** Day or night colors for the app's own screens. */
+    val palette: AppPalette
+        @Composable get() = LocalAppPalette.current
 }
 
 @Composable
-fun TimelyTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalTimelyType provides rememberTimelyType(), content = content)
+fun TimelyTheme(isDay: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalTimelyType provides rememberTimelyType(),
+        LocalAppPalette provides remember(isDay) { appPalette(isDay) },
+        content = content,
+    )
 }

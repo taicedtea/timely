@@ -23,19 +23,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taicedtea.timely.theme.Spacing
 import com.taicedtea.timely.theme.SurfaceColors
 import com.taicedtea.timely.theme.TimelyTheme
-import com.taicedtea.timely.theme.bandColors
+import com.taicedtea.timely.theme.ribbonColorsOn
 import com.taicedtea.timely.theme.surfaceColors
 import com.taicedtea.timely.ui.BackButton
+import com.taicedtea.timely.ui.ConfirmDeleteDialog
+import com.taicedtea.timely.ui.NameAndColorSheet
+import com.taicedtea.timely.ui.SwipeableRibbon
 import com.taicedtea.timely.ui.CalendarIcon
 import com.taicedtea.timely.ui.ClockIcon
 import com.taicedtea.timely.ui.PlusIcon
+import com.taicedtea.timely.ui.StatusBarIcons
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -44,6 +50,7 @@ fun ClientDetailScreen(
     clientId: Long,
     startAddingJob: Boolean,
     onOpenTimer: (jobId: Long) -> Unit,
+    onOpenHistory: () -> Unit,
     onBack: () -> Unit,
     viewModel: ClientDetailViewModel = koinViewModel(key = "client-$clientId") { parametersOf(clientId, startAddingJob) },
 ) {
@@ -53,11 +60,13 @@ fun ClientDetailScreen(
         viewModel.effects.collect { effect ->
             when (effect) {
                 is ClientDetailEffect.OpenTimer -> onOpenTimer(effect.jobId)
+                ClientDetailEffect.Close -> onBack()
             }
         }
     }
 
     val colors = surfaceColors(state.colorHex)
+    StatusBarIcons(dark = colors.isLight)
     Box(Modifier.fillMaxSize().background(colors.background)) {
         if (!state.isLoading) {
             LazyColumn(
@@ -65,7 +74,7 @@ fun ClientDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(Spacing.rowGap),
                 modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
             ) {
-                item { ClientHeader(state.clientName, state.dateTime, colors) }
+                item { ClientHeader(state.clientName, state.dateTime, colors, onOpenHistory) }
                 item { JobsHeader(colors, onAddClick = viewModel::onAddJobClick) }
                 if (state.jobs.isEmpty()) {
                     item {
@@ -78,11 +87,46 @@ fun ClientDetailScreen(
                     }
                 }
                 items(state.jobs, key = { it.id }) { job ->
-                    JobRowItem(job, onClick = { viewModel.onJobClick(job.id) })
+                    JobRibbon(
+                        job = job,
+                        screenHex = state.colorHex,
+                        onClick = { viewModel.onJobClick(job.id) },
+                        onDelete = { viewModel.onDeleteJobRequest(job.id) },
+                    )
                 }
             }
         }
         BackButton(colors.title, onClick = onBack, modifier = Modifier.statusBarsPadding().padding(start = 8.dp, top = 8.dp))
+        // TODO(design): Edit control. No frame yet.
+        Text(
+            "Edit",
+            style = TimelyTheme.type.meta,
+            color = colors.title,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(end = 12.dp, top = 8.dp)
+                .clickable(onClick = viewModel::onEditClick)
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+        )
+    }
+
+    state.edit?.let { form ->
+        NameAndColorSheet(
+            placeholder = "Client name",
+            suggestedColor = form.suggestedColor,
+            tone = form.tone,
+            initialName = form.name,
+            initialColor = form.colorHex,
+            actionLabel = "SAVE",
+            deleteLabel = "Delete client",
+            onDelete = viewModel::onDeleteClientRequest,
+            onDismiss = viewModel::onEditDismiss,
+            onAdd = viewModel::onSaveClient,
+        )
+    }
+    state.confirmDelete?.let {
+        ConfirmDeleteDialog(it, onConfirm = viewModel::onConfirmDelete, onDismiss = viewModel::onCancelDelete)
     }
 
     state.addJob?.let { form ->
@@ -97,7 +141,7 @@ fun ClientDetailScreen(
 
 /** Client name, current date/time, and the calendar shortcut. */
 @Composable
-private fun ClientHeader(name: String, dateTime: String, colors: SurfaceColors) {
+private fun ClientHeader(name: String, dateTime: String, colors: SurfaceColors, onOpenHistory: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.detailEdge)) {
         Text(
             text = name,
@@ -113,8 +157,8 @@ private fun ClientHeader(name: String, dateTime: String, colors: SurfaceColors) 
             ClockIcon(colors.title)
             Spacer(Modifier.width(8.dp))
             Text(dateTime, style = TimelyTheme.type.meta, color = colors.title, modifier = Modifier.weight(1f))
-            // TODO(phase 6): open this client's Calendar.
-            CalendarIcon(colors.title)
+            // Opens this client's session history. TODO(phase 6): becomes the Calendar.
+            CalendarIcon(colors.title, modifier = Modifier.clickable(onClick = onOpenHistory))
         }
         Spacer(Modifier.height(30.dp))
     }
@@ -126,39 +170,30 @@ private fun JobsHeader(colors: SurfaceColors, onAddClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(start = Spacing.detailEdge, end = 20.dp),
     ) {
-        Text("Jobs", style = TimelyTheme.type.header, color = colors.muted, modifier = Modifier.weight(1f))
+        Text("Jobs", style = TimelyTheme.type.homeHeader, color = colors.muted, modifier = Modifier.weight(1f))
         Box(Modifier.clickable(onClick = onAddClick).padding(8.dp)) {
             PlusIcon(colors.text)
         }
     }
 }
 
-/** Full-width job band in the job's color: name and total on top, description below. */
+/**
+ * A job ribbon, sized like Home's: "Mobile App / iOS and Android App" with the total on the right,
+ * in the job's color. Swipe left to delete (after a confirmation).
+ */
 @Composable
-private fun JobRowItem(job: JobRow, onClick: () -> Unit) {
-    val colors = bandColors(job.colorHex)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(colors.background)
-            .clickable(onClick = onClick)
-            .padding(start = Spacing.detailEdge, end = 36.dp, top = 22.dp, bottom = 30.dp),
-    ) {
+private fun JobRibbon(job: JobRow, screenHex: String, onClick: () -> Unit, onDelete: () -> Unit) {
+    val colors = ribbonColorsOn(job.colorHex, screenHex)
+    val type = TimelyTheme.type
+    SwipeableRibbon(color = colors.background, onClick = onClick, onDelete = onDelete) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = job.name,
-                style = TimelyTheme.type.jobTitle,
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            val label = buildAnnotatedString {
+                append(job.name)
+                job.description?.let { withStyle(type.ribbonJob.toSpanStyle()) { append(" / $it") } }
+            }
+            Text(label, style = type.ribbon, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
-            Text(job.total, style = TimelyTheme.type.stat, color = colors.muted)
-        }
-        job.description?.let {
-            Spacer(Modifier.height(14.dp))
-            Text(it, style = TimelyTheme.type.body, color = colors.muted)
+            Text(job.total, style = type.ribbonJob, color = colors.text)
         }
     }
 }
