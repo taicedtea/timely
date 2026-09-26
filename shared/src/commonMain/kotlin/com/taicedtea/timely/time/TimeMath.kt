@@ -42,6 +42,15 @@ fun Pause.lengthWithin(from: Instant, until: Instant): Duration {
     return elapsed(start, end)
 }
 
+/**
+ * For a running entry, the moment its clock would read 00:00:00 if it had never paused
+ * (startedAt pushed later by every finished pause). Time worked is then just now minus this,
+ * so a display can tick on its own (e.g. SwiftUI, a Live Activity) without a counter.
+ * Null when the entry is paused or finished, since its time isn't moving.
+ */
+fun TimeEntry.countingFrom(now: Instant): Instant? =
+    if (!isActive || isPaused) null else startedAt + pausedTime(now)
+
 /** Sum of all completed entries. Active entries are left out, since their length isn't final yet. */
 fun totalOf(entries: List<TimeEntry>): Duration =
     entries.filter { !it.isActive }

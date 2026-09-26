@@ -6,6 +6,7 @@ import com.taicedtea.timely.data.ClientRepository
 import com.taicedtea.timely.data.JobRepository
 import com.taicedtea.timely.data.TimerRepository
 import com.taicedtea.timely.model.TimeEntry
+import com.taicedtea.timely.time.countingFrom
 import com.taicedtea.timely.time.duration
 import com.taicedtea.timely.time.formatShortDate
 import com.taicedtea.timely.time.formatTime
@@ -44,6 +45,13 @@ data class TimerUiState(
     val jobName: String = "",
     val colorHex: String = "#FAF9F6",
     val clock: String = "00:00:00",
+    /**
+     * While running, epoch millis when the clock would have read zero (see `countingFrom`), so a
+     * native display can compute now − this on its own and stay exact after the app sleeps.
+     * Null while idle, paused or on the notes page; then [workedMillis] is the time to show.
+     */
+    val countingFromEpochMillis: Long? = null,
+    val workedMillis: Long = 0,
     /** Another job's session is active, so this one can't start. */
     val blockedBy: BlockedBy? = null,
     val notes: String = "",
@@ -135,6 +143,11 @@ class TimerViewModel(
         entries.filter { !it.isActive }.map { it.toSessionItem() }
     }
 
+    /** Where a running clock counts from; null when it isn't moving (idle, paused, notes page). */
+    private val countingFrom: Flow<Instant?> = combine(ownActive, pendingEnd) { entry, pending ->
+        if (pending != null) null else entry?.countingFrom(clock.now())
+    }
+
     private val stage: Flow<TimerStage> = combine(ownActive, pendingEnd) { entry, pending ->
         when {
             // Checked first so the notes page stays up while SUBMIT ends the session and closes.
@@ -149,7 +162,8 @@ class TimerViewModel(
         combine(heading, stage, worked, ::Triple),
         combine(blockedBy, notes, ::Pair),
         history,
-    ) { (head, stage, worked), (blocked, notes), history ->
+        countingFrom,
+    ) { (head, stage, worked), (blocked, notes), history, countingFrom ->
         TimerUiState(
             stage = stage,
             clientId = head.clientId,
@@ -157,6 +171,8 @@ class TimerViewModel(
             jobName = head.jobName,
             colorHex = head.colorHex,
             clock = worked.toClockParts().format(),
+            countingFromEpochMillis = countingFrom?.toEpochMilliseconds(),
+            workedMillis = worked.inWholeMilliseconds,
             blockedBy = blocked,
             notes = notes,
             history = history,

@@ -1,10 +1,12 @@
 package com.taicedtea.timely.time
 
+import com.taicedtea.timely.model.Pause
 import com.taicedtea.timely.model.TimeEntry
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.hours
@@ -99,4 +101,27 @@ class TimeMathTest {
         assertEquals("234 hrs", 234.hours.formatTotal())
     }
 
+    @Test
+    fun countingFromIsStartWhenNeverPaused() {
+        val running = entry(1, 1, t0, length = null)
+        assertEquals(t0, running.countingFrom(now = t0 + 10.minutes))
+    }
+
+    @Test
+    fun countingFromSkipsFinishedPauses() {
+        val running = entry(1, 1, t0, length = null).copy(
+            pauses = listOf(Pause(1, 1, t0 + 5.minutes, resumedAt = t0 + 8.minutes)),
+        )
+        val now = t0 + 20.minutes
+        val from = running.countingFrom(now)!!
+        assertEquals(t0 + 3.minutes, from)
+        assertEquals(running.duration(now), now - from)
+    }
+
+    @Test
+    fun countingFromIsNullWhilePausedOrFinished() {
+        val paused = entry(1, 1, t0, length = null).copy(pauses = listOf(Pause(1, 1, t0 + 5.minutes, resumedAt = null)))
+        assertNull(paused.countingFrom(t0 + 10.minutes))
+        assertNull(entry(2, 1, t0, 30.minutes).countingFrom(t0 + 1.hours))
+    }
 }
