@@ -22,6 +22,30 @@ struct RootView: View {
         .environment(\.isDay, app.state.boolValue)
         .task { await app.run() }
         .task { await openActiveTimer() }
+        .task { await LiveTimerSync.run() }
+        .onOpenURL { url in handle(url) }
+    }
+
+    /// Links from the Live Activity and widgets: timely://timer/<jobId>, timely://resume, timely://home.
+    private func handle(_ url: URL) {
+        guard url.scheme == "timely" else { return }
+        switch url.host() {
+        case "timer":
+            if let jobId = Int64(url.lastPathComponent) { showTimer(jobId) }
+        case "resume":
+            Task {
+                if let jobId = try? await Services.shared.liveSessions.resumeLastJob() {
+                    showTimer(jobId.int64Value)
+                }
+            }
+        default:
+            router.path = []
+        }
+    }
+
+    /// Opens a job's Timer, unless it's already the screen on top.
+    private func showTimer(_ jobId: Int64) {
+        if router.path.last != .timer(jobId: jobId) { router.push(.timer(jobId: jobId)) }
     }
 
     @ViewBuilder
@@ -42,7 +66,7 @@ struct RootView: View {
         checkedActiveTimer = true
         // TODO(phase 5): an active Quick Timer (no job) opens the Quick Timer screen.
         if let jobId = try? await app.viewModel.activeJobIdAtLaunch() {
-            router.push(.timer(jobId: jobId.int64Value))
+            showTimer(jobId.int64Value)
         }
     }
 }

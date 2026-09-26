@@ -6,12 +6,51 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7A1E0000000000000000002A /* TimelyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A1E00000000000000000020 /* TimelyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7A1E0000000000000000002C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A1E0000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A1E00000000000000000023;
+			remoteInfo = TimelyWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7A1E0000000000000000002B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7A1E0000000000000000002A /* TimelyWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		7A1E00000000000000000020 /* TimelyWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimelyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A1E00000000000000000001 /* Timely.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Timely.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A1E00000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		7A1E00000000000000000021 /* TimelyWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TimelyWidgets;
+			sourceTree = "<group>";
+		};
+		7A1E00000000000000000022 /* LiveActivityShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LiveActivityShared;
+			sourceTree = "<group>";
+		};
 		7A1E00000000000000000002 /* iosApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = iosApp;
@@ -20,6 +59,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		7A1E00000000000000000025 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7A1E00000000000000000003 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -35,6 +81,8 @@
 			children = (
 				7A1E00000000000000000010 /* Info.plist */,
 				7A1E00000000000000000002 /* iosApp */,
+				7A1E00000000000000000022 /* LiveActivityShared */,
+				7A1E00000000000000000021 /* TimelyWidgets */,
 				7A1E00000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -43,6 +91,7 @@
 			isa = PBXGroup;
 			children = (
 				7A1E00000000000000000001 /* Timely.app */,
+				7A1E00000000000000000020 /* TimelyWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -58,13 +107,16 @@
 				7A1E00000000000000000008 /* Sources */,
 				7A1E00000000000000000003 /* Frameworks */,
 				7A1E00000000000000000009 /* Resources */,
+				7A1E0000000000000000002B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				7A1E0000000000000000002D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				7A1E00000000000000000002 /* iosApp */,
+				7A1E00000000000000000022 /* LiveActivityShared */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
@@ -72,6 +124,29 @@
 			productName = iosApp;
 			productReference = 7A1E00000000000000000001 /* Timely.app */;
 			productType = "com.apple.product-type.application";
+		};
+		7A1E00000000000000000023 /* TimelyWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A1E00000000000000000027 /* Build configuration list for PBXNativeTarget "TimelyWidgets" */;
+			buildPhases = (
+				7A1E00000000000000000024 /* Sources */,
+				7A1E00000000000000000025 /* Frameworks */,
+				7A1E00000000000000000026 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7A1E00000000000000000021 /* TimelyWidgets */,
+				7A1E00000000000000000022 /* LiveActivityShared */,
+			);
+			name = TimelyWidgets;
+			packageProductDependencies = (
+			);
+			productName = TimelyWidgets;
+			productReference = 7A1E00000000000000000020 /* TimelyWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -84,6 +159,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					7A1E00000000000000000006 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					7A1E00000000000000000023 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -103,11 +181,19 @@
 			projectRoot = "";
 			targets = (
 				7A1E00000000000000000006 /* iosApp */,
+				7A1E00000000000000000023 /* TimelyWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		7A1E00000000000000000026 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7A1E00000000000000000009 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -139,6 +225,13 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		7A1E00000000000000000024 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7A1E00000000000000000008 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -147,6 +240,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7A1E0000000000000000002D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A1E00000000000000000023 /* TimelyWidgets */;
+			targetProxy = 7A1E0000000000000000002C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		7A1E0000000000000000000D /* Debug */ = {
@@ -195,6 +296,7 @@
 		7A1E0000000000000000000F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = R3EHPC323Y;
@@ -230,6 +332,7 @@
 		7A1E00000000000000000011 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = R3EHPC323Y;
@@ -262,6 +365,54 @@
 			};
 			name = Release;
 		};
+		7A1E00000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TimelyWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R3EHPC323Y;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "TimelyWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Timely;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.taicedtea.timely.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7A1E00000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TimelyWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R3EHPC323Y;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "TimelyWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Timely;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.taicedtea.timely.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -279,6 +430,15 @@
 			buildConfigurations = (
 				7A1E0000000000000000000D /* Debug */,
 				7A1E0000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A1E00000000000000000027 /* Build configuration list for PBXNativeTarget "TimelyWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A1E00000000000000000028 /* Debug */,
+				7A1E00000000000000000029 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

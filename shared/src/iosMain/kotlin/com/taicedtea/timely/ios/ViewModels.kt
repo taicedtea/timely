@@ -6,6 +6,7 @@ import com.taicedtea.timely.AppViewModel
 import com.taicedtea.timely.client.ClientDetailViewModel
 import com.taicedtea.timely.history.HistoryViewModel
 import com.taicedtea.timely.home.HomeViewModel
+import com.taicedtea.timely.session.LiveSessions
 import com.taicedtea.timely.timer.TimerViewModel
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
@@ -26,6 +27,11 @@ object ViewModels : KoinComponent {
 
     /** [clientId] null shows every client. */
     fun history(clientId: Long?) = ViewModelOwner(HistoryViewModel(clientId, get(), get()))
+}
+
+/** Shared services Swift uses outside a screen (the Live Activity and widget sync). */
+object Services : KoinComponent {
+    val liveSessions: LiveSessions get() = get()
 }
 
 /** Holds one ViewModel the way an Android screen would, so Swift can clear it when the screen closes. */

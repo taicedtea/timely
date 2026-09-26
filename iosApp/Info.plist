@@ -5,6 +5,21 @@
 	<!-- Required by Compose Multiplatform so animations can run at 120Hz on ProMotion screens. -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- The running timer shows on the Lock Screen and in the Dynamic Island. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<!-- timely://timer/<jobId>, timely://resume: links from the Live Activity and widgets. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.taicedtea.timely</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>timely</string>
+			</array>
+		</dict>
+	</array>
 	<!-- The launch screen matches the intro's paper background, so the intro starts without a flash. -->
 	<key>UILaunchScreen</key>
 	<dict>
