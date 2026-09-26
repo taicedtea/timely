@@ -24,27 +24,40 @@ struct ClockFace: View {
         let outside = TonesKt.clockTones(backgroundHex: backgroundHex, running: isExpanded)
         let inside = TonesKt.clockTonesInCircle(running: isExpanded)
 
-        TimelineView(.periodic(from: countingFrom ?? .now, by: 1)) { context in
-            let time = ClockTime(countingFrom.map { context.date.timeIntervalSince($0) } ?? worked)
-            ZStack {
-                Circle()
-                    .fill(Color.timerCyan)
-                    .frame(width: diameter, height: diameter)
-                ClockReadout(time: time, tones: outside)
-                    .mask {
-                        Rectangle()
-                            .overlay { Circle().frame(width: diameter, height: diameter).blendMode(.destinationOut) }
-                            .compositingGroup()
-                    }
-                ClockReadout(time: time, tones: inside)
-                    .mask { Circle().frame(width: diameter, height: diameter) }
-            }
+        // The circle and masks sit outside the timeline so a change in size animates. Inside it,
+        // a start or resume (which changes the timeline's schedule) would snap them to size.
+        ZStack {
+            Circle()
+                .fill(Color.timerCyan)
+                .frame(width: diameter, height: diameter)
+            LiveReadout(countingFrom: countingFrom, worked: worked, tones: outside)
+                .mask {
+                    Rectangle()
+                        .overlay { Circle().frame(width: diameter, height: diameter).blendMode(.destinationOut) }
+                        .compositingGroup()
+                }
+            LiveReadout(countingFrom: countingFrom, worked: worked, tones: inside)
+                .mask { Circle().frame(width: diameter, height: diameter) }
         }
         // A generous tap target: the whole readout, even while the circle is small.
         .frame(width: max(diameter, 260), height: max(diameter, 260))
         .contentShape(Circle())
         .onTapGesture(perform: onTap)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// The readout, ticking once a second while the clock is moving.
+private struct LiveReadout: View {
+    let countingFrom: Date?
+    let worked: TimeInterval
+    let tones: ClockTones
+
+    var body: some View {
+        TimelineView(.periodic(from: countingFrom ?? .now, by: 1)) { context in
+            let time = ClockTime(countingFrom.map { context.date.timeIntervalSince($0) } ?? worked)
+            ClockReadout(time: time, tones: tones)
+        }
     }
 }
 
@@ -77,6 +90,9 @@ struct ClockReadout: View {
             colon
             part(time.seconds, unit: "s")
         }
+        // Always one row at its natural width. While the circle is small the tap-target frame
+        // is narrower than the digits, and without this the hours wrap onto a second line.
+        .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(time.text)
     }
