@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.jetbrainsCompose)
     alias(libs.plugins.composeCompiler)
+    // Swift-friendly API for the iOS framework: suspend → async, Flow → AsyncSequence, sealed → enums.
+    alias(libs.plugins.skie)
 }
 
 kotlin {
@@ -19,6 +21,8 @@ kotlin {
             // SQLDelight's native driver links against the system SQLite.
             linkerOpts.add("-lsqlite3")
             binaryOption("bundleId", "com.taicedtea.timely.ComposeApp")
+            // Swift uses the shared ViewModels and models directly.
+            export(projects.shared)
         }
     }
 
@@ -27,7 +31,7 @@ kotlin {
             languageSettings.optIn("kotlin.time.ExperimentalTime")
         }
         commonMain.dependencies {
-            implementation(projects.shared)
+            api(projects.shared)
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
