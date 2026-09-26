@@ -43,6 +43,22 @@ struct RootView: View {
         }
     }
 
+    #if DEBUG
+    /// For screenshots and testing from the command line, e.g. `-route client:1` or `-route history:all`.
+    private func openDebugRoute() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "-route"), index + 1 < args.count else { return }
+        let parts = args[index + 1].split(separator: ":").map(String.init)
+        let id = parts.count > 1 ? Int64(parts[1]) : nil
+        switch parts.first {
+        case "client": if let id { router.push(.client(id: id, startAddingJob: false)) }
+        case "timer": if let id { router.push(.timer(jobId: id)) }
+        case "history": router.push(.history(clientId: id))
+        default: break
+        }
+    }
+    #endif
+
     /// Opens a job's Timer, unless it's already the screen on top.
     private func showTimer(_ jobId: Int64) {
         if router.path.last != .timer(jobId: jobId) { router.push(.timer(jobId: jobId)) }
@@ -54,7 +70,7 @@ struct RootView: View {
         case .timer(let jobId):
             TimerScreen(jobId: jobId)
         case .client(let id, let startAddingJob):
-            ClientDetailHost(clientId: id, startAddingJob: startAddingJob, statusBar: statusBar)
+            ClientDetailScreen(clientId: id, startAddingJob: startAddingJob)
         case .history(let clientId):
             HistoryHost(clientId: clientId, statusBar: statusBar)
         }
@@ -64,6 +80,9 @@ struct RootView: View {
     private func openActiveTimer() async {
         guard !checkedActiveTimer else { return }
         checkedActiveTimer = true
+        #if DEBUG
+        openDebugRoute()
+        #endif
         // TODO(phase 5): an active Quick Timer (no job) opens the Quick Timer screen.
         if let jobId = try? await app.viewModel.activeJobIdAtLaunch() {
             showTimer(jobId.int64Value)
@@ -77,26 +96,6 @@ extension EnvironmentValues {
 }
 
 // MARK: - Screens still in Compose (TEMPORARY, replaced one by one)
-
-private struct ClientDetailHost: View {
-    let clientId: Int64
-    let startAddingJob: Bool
-    let statusBar: ComposeStatusBar
-    @Environment(Router.self) private var router
-
-    var body: some View {
-        ComposeScreen {
-            HostedScreensKt.ClientDetailViewController(
-                clientId: clientId,
-                startAddingJob: startAddingJob,
-                onOpenTimer: { jobId in router.push(.timer(jobId: jobId.int64Value)) },
-                onOpenHistory: { router.push(.history(clientId: clientId)) },
-                onBack: { router.pop() }
-            )
-        }
-        .composeHosted(statusBar)
-    }
-}
 
 private struct HistoryHost: View {
     let clientId: Int64?

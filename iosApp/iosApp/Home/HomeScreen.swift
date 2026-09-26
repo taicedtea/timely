@@ -63,7 +63,7 @@ struct HomeScreen: View {
         return Section {
             ForEach(visible, id: \.jobId) { item in
                 Button { model.viewModel.onRecentClick(jobId: item.jobId) } label: {
-                    RibbonLabel(bold: item.clientName, light: item.jobName, hex: item.colorHex)
+                    RibbonLabel(bold: item.clientName, light: item.jobName, textColor: Surface.screen(item.colorHex).text)
                 }
                 .listRowBackground(Color(hex: item.colorHex))
                 // Only takes it out of Recent; the job and its history stay.
@@ -92,7 +92,7 @@ struct HomeScreen: View {
         Section {
             ForEach(clients, id: \.id) { client in
                 Button { model.viewModel.onClientClick(clientId: client.id) } label: {
-                    RibbonLabel(bold: client.name, light: nil, hex: client.colorHex)
+                    RibbonLabel(bold: client.name, light: nil, textColor: Surface.screen(client.colorHex).text)
                 }
                 .listRowBackground(Color(hex: client.colorHex))
                 .swipeActions(edge: .trailing) {
@@ -156,15 +156,15 @@ struct HomeScreen: View {
     }
 }
 
-/// "Totim / iOS App": the bold part large, the rest lighter, in ink or paper to read on `hex`.
+/// "Totim / iOS App": the bold part large, the rest lighter.
 struct RibbonLabel: View {
     let bold: String
     let light: String?
-    let hex: String
+    /// Ink or paper, whichever reads on the row's color.
+    let textColor: Color
     var trailing: String? = nil
 
     var body: some View {
-        let surface = Surface.screen(hex)
         HStack(alignment: .firstTextBaseline) {
             (Text(bold).font(.title3.bold()) + Text(light.map { " / \($0)" } ?? "").font(.body))
                 .lineLimit(1)
@@ -173,7 +173,7 @@ struct RibbonLabel: View {
                 Text(trailing).font(.body.monospacedDigit())
             }
         }
-        .foregroundStyle(surface.text)
+        .foregroundStyle(textColor)
         .padding(.vertical, 8)
         .contentShape(Rectangle())
     }
