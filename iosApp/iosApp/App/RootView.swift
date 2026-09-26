@@ -11,7 +11,7 @@ struct RootView: View {
 
     var body: some View {
         NavigationStack(path: $router.path) {
-            HomeHost(statusBar: statusBar)
+            HomeScreen()
                 .navigationDestination(for: Route.self) { route in
                     destination(route)
                 }
@@ -77,22 +77,6 @@ extension EnvironmentValues {
 }
 
 // MARK: - Screens still in Compose (TEMPORARY, replaced one by one)
-
-private struct HomeHost: View {
-    let statusBar: ComposeStatusBar
-    @Environment(Router.self) private var router
-
-    var body: some View {
-        ComposeScreen {
-            HostedScreensKt.HomeViewController(
-                onOpenClient: { id, addJob in router.push(.client(id: id.int64Value, startAddingJob: addJob.boolValue)) },
-                onOpenTimer: { jobId in router.push(.timer(jobId: jobId.int64Value)) },
-                onOpenHistory: { router.push(.history(clientId: nil)) }
-            )
-        }
-        .composeHosted(statusBar)
-    }
-}
 
 private struct ClientDetailHost: View {
     let clientId: Int64

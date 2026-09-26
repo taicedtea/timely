@@ -27,6 +27,12 @@ fun randomPastel(tone: PastelTone, random: Random = Random): String {
     return rgb.toHex()
 }
 
+/** A new random pastel for [tone] (Shuffle). For callers that can't pass a Random, like Swift. */
+fun shufflePastel(tone: PastelTone): String = randomPastel(tone)
+
+/** Makes a color picked freely (color wheel, system picker) readable, as "#RRGGBB". */
+fun readableHex(r: Int, g: Int, b: Int): String = Rgb(r, g, b).ensureReadable().toHex()
+
 // TODO(design): preset swatches. Peach is from the Totim frames; the rest are placeholders
 // chosen to avoid the app greens and the timer's red and cyan.
 val LightPastels = listOf(
