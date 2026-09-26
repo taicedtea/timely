@@ -19,7 +19,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
-import com.taicedtea.timely.theme.TimelyColors
 import com.taicedtea.timely.theme.TimelyTheme
 import com.taicedtea.timely.ui.StatusBarIcons
 import kotlinx.coroutines.delay
@@ -42,18 +41,19 @@ fun IntroScreen(onFinished: () -> Unit) {
         onFinished()
     }
 
-    // Always paper with an ink circle, day or night, so it continues the native launch screen
-    // without a flash; it fades into the day or night palette when it's done.
-    StatusBarIcons(dark = true)
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().background(TimelyColors.Paper)) {
+    // Follows the day/night palette: an ink circle with paper type on paper by day, and the
+    // reverse at night, so it fades straight into the matching Home.
+    val palette = TimelyTheme.palette
+    StatusBarIcons(dark = palette.isDay)
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().background(palette.background)) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(IntroCircle)
                 .clipToRemainingSector(hidden.value)
-                .background(TimelyColors.Ink, CircleShape),
+                .background(palette.text, CircleShape),
         ) {
-            Text("Timely", style = TimelyTheme.type.homeHeader, color = TimelyColors.Paper)
+            Text("Timely", style = TimelyTheme.type.homeHeader, color = palette.background)
         }
     }
 }

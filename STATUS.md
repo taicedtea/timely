@@ -81,8 +81,8 @@ PR description written for Phase 1 needs updating to cover everything.
 - **Status bar icons** are set per screen with `StatusBarIcons(dark = …)` (expect/actual; the
   iOS side is `StatusBarBridge` plus `ContentView.swift`). Every new screen must call it.
 - **Launch intro** (`intro/IntroScreen.kt`, frames `figma/Intro 1–4` played 4→1): a clock hand
-  reveals an ink "Timely" circle on paper, it holds 2s, then the screen fades. The native
-  launch screens are paper to match.
+  reveals the "Timely" circle, it holds 2s, then the screen fades. It follows the palette: an ink
+  circle on paper by day, a paper circle on ink at night. The native launch screens are always paper.
 - **History** (`history/`): the calendar buttons open a list of finished sessions grouped by
   day, for all clients (Home) or one client (Client Detail, Timer). It's a stand-in for the
   Phase 6 Calendar; `TimerRepository.observeHistory(clientId)` feeds it.
