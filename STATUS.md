@@ -4,7 +4,39 @@ A handoff note so the next session can pick up without re-deriving anything. Rea
 **PURPOSE.md** (the spec) and **CLAUDE.md** (the working rules) first, then this file.
 Update it at the end of every phase or working session.
 
-_Last updated: 2026-09-26 (commit `09fa5eb`: day/night palette, intro, History, deletion, Edit client)_
+_Last updated: 2026-09-26 (branch `swiftOnly`: iOS UI moved to SwiftUI)_
+
+## Branch `swiftOnly`: iOS is native SwiftUI
+
+The iOS app no longer uses Compose. Android is unchanged (Compose, `composeApp/`, now Android-only).
+
+- **Shared logic**: the screen ViewModels (`home/`, `client/`, `timer/`, `history/`,
+  `AppViewModel`) and the color rules (`color/Tones.kt`) live in `shared/`. Compose and SwiftUI
+  both drive the same `UiState`s and paint the same contrast-checked colors.
+- **Interop**: SKIE (`co.touchlab.skie`) on the `Shared` framework. Swift uses `for await` on
+  Flows, `try await` on suspend functions, and `onEnum(of:)` on sealed effects.
+  `shared/src/iosMain/.../ios/` has `startTimely()` (Koin), `ViewModels` (builds a ViewModel
+  per screen) and `ViewModelOwner` (clears it when the SwiftUI screen goes away).
+- **SwiftUI app** (`iosApp/iosApp/`): `App/RootView.swift` (NavigationStack + `Router`, launch
+  restore, deep links, intro), `Core/ScreenModel.swift` (mirrors a ViewModel's StateFlow),
+  `Core/Theme.swift` (maps shared tones to SwiftUI; fonts in `Typography`),
+  `Core/ScreenAppearance.swift` (the top screen sets the color scheme, and so the status bar
+  and nav bar colors; every screen must call `.screenAppearance(isLight:)`), and the screens
+  in `Home/`, `Client/`, `Timer/`, `History/`, `Common/`.
+- **Timer clock**: `TimerUiState.countingFromEpochMillis` (from `TimeEntry.countingFrom`) lets
+  SwiftUI compute now − start on each tick (`TimelineView`), so the display is exact after
+  backgrounding.
+- **Live Activity + widgets**: shared `session/LiveSessions` streams the active session and last
+  job. `iosApp/Live/LiveTimerSync.swift` writes it to the App Group `group.com.taicedtea.timely`
+  (`LiveActivityShared/TimerSnapshot.swift`), reloads widgets, and starts/updates/ends the Live
+  Activity. The `TimelyWidgets` extension has the Lock Screen / Dynamic Island activity and a
+  Home/Lock Screen widget. Links: `timely://timer/<jobId>`, `timely://resume`, `timely://home`.
+- **iOS type** is SF Pro, not Geist (the owner's "native conventions" brief). It's one switch in `Typography`.
+- **DEBUG only**: launch with `-route client:1`, `-route timer:1` or `-route history[:id]` to open
+  a screen from the command line (for screenshots).
+
+When porting a new feature to iOS, add its state and logic to the shared ViewModel first, then
+a SwiftUI screen that reads `model.state` and calls the ViewModel.
 
 ## Next up: Phase 5, Quick Timer
 
@@ -23,8 +55,9 @@ Already agreed with the owner:
   step in `figma/Flow.png`), then notes. There's no frame for the assign step yet:
   build a placeholder and mark it `TODO(design)`.
 - Places that currently skip quick timers and need wiring (search `TODO(phase 5)`):
-  `HomeViewModel.onPanelClick`, `TimelyNavHost` launch rule (reopen an active quick timer),
-  and the Home panel swipe itself.
+  `HomeViewModel.onPanelClick`, the launch rule (`TimelyNavHost` on Android, `RootView.openActiveTimer`
+  on iOS), and the Home panel swipe itself (`HomeScreen.kt`, `Home/HomePanel.swift`). The Live
+  Activity already handles a session without a job (it shows "Quick Timer" and links to Home).
 - Probably a new route, e.g. `timer/quick/{entryId}`, reusing the Timer's clock face, END,
   hold-to-end and pause. The timer screen currently keys everything off `jobId`.
 
@@ -78,9 +111,9 @@ PR description written for Phase 1 needs updating to cover everything.
   (`TimelyTheme.palette`): paper by day, ink by night, switching at 6am/6pm (`AppViewModel.isDay`).
   Inside clients and jobs, everything uses their colors: the Home panel is the job's
   color, and SUBMIT/ADD use `accentColors(hex)` (a deeper shade).
-- **Status bar icons** are set per screen with `StatusBarIcons(dark = …)` (expect/actual; the
-  iOS side is `StatusBarBridge` plus `ContentView.swift`). Every new screen must call it.
-- **Launch intro** (`intro/IntroScreen.kt`, frames `figma/Intro 1–4` played 4→1): a clock hand
+- **Status bar icons**: on Android, set per screen with `StatusBarIcons(dark = …)`. On iOS, each
+  screen calls `.screenAppearance(isLight:)`. Every new screen must do one or the other.
+- **Launch intro** (`intro/IntroScreen.kt`; iOS `App/IntroView.swift`; frames `figma/Intro 1–4` played 4→1): a clock hand
   reveals the "Timely" circle, it holds 2s, then the screen fades. It follows the palette: an ink
   circle on paper by day, a paper circle on ink at night. The native launch screens are always paper.
 - **History** (`history/`): the calendar buttons open a list of finished sessions grouped by
@@ -107,6 +140,12 @@ device: swipe to remove from Recent, swipe-to-delete clients/jobs/sessions (and 
 confirmation), Edit client, keyboard dismiss by tapping outside, holding END, back from the notes page to the timer,
 the notes page itself, the color wheel, and the picker collapsing while the keyboard is up.
 
+**iOS (SwiftUI), on a device**: holding END (the red rise and the haptic), the notes sheet (Save,
+Keep timing, swipe down), tap to start/pause/resume and the circle animation, swipe actions
+(Hide, Delete) and their alerts, Add/Edit sheets with Shuffle and the system color picker,
+Delete client from Edit, the Live Activity on the Lock Screen and Dynamic Island (start, pause,
+resume, end), adding the widget (small, medium, Lock Screen) and tapping it, and edge-swipe back.
+
 ## How to build, test and run
 - There's **no system Java**. Use Android Studio's:
   `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`
@@ -114,9 +153,14 @@ the notes page itself, the color wheel, and the picker collapsing while the keyb
   81 tests per target, plus a JVM-only migration test.
 - Android: `./gradlew :composeApp:assembleDebug`
 - iOS: open `iosApp/iosApp.xcodeproj` and Run. The signing team is the owner's own
-  (`R3EHPC323Y`); **never** use Totim's team. From the CLI, build with a concrete simulator,
-  e.g. `-destination 'platform=iOS Simulator,id=<udid>'`. A generic destination fails in
-  Compose's resource sync.
+  (`R3EHPC323Y`); **never** use Totim's team. The build phase runs
+  `./gradlew :shared:embedAndSignAppleFrameworkForXcode` and links `Shared.framework`. From the CLI:
+  `-destination 'platform=iOS Simulator,id=<udid>'`, or for a device compile check,
+  `-destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO`.
+- **App Group on a device**: the app and `TimelyWidgets` both use `group.com.taicedtea.timely`
+  (`iosApp.entitlements`, `TimelyWidgets.entitlements`). With automatic signing, Xcode registers
+  it on the first device build; if it complains, add the App Group capability to both targets
+  under team `R3EHPC323Y`.
 
 ### Visual checks against frames
 Seed the simulator database with `sqlite3` (the app must launch once to create it; the file
@@ -129,8 +173,12 @@ like a fresh install.
 - **The schema is at version 2, and real data exists on the owner's phone.** Every schema
   change needs a new `N.sqm` migration and a test in `shared/src/jvmTest/.../MigrationTest.kt`.
 - iOS needs `-lsqlite3` in Xcode's `OTHER_LDFLAGS` (it's already there), and the minimum iOS is 17.2.
-- On iOS, a top-level `val` Color that depended on other top-level values rendered **black**.
-  Prefer getters or objects for derived colors.
+- New Kotlin API only shows up in Swift after the framework rebuilds (any Xcode build does it).
+  Kotlin `description` properties become `description_` in Swift.
+- Long SwiftUI modifier chains can hit "unable to type-check in reasonable time". Split the body
+  into helper functions (see `TimerScreen.swift`).
+- The Xcode project uses folder-synced groups: new Swift files in `iosApp/iosApp/`,
+  `TimelyWidgets/` or `LiveActivityShared/` (compiled into both targets) are picked up automatically.
 - Navigation arguments in common code: `entry.arguments!!.read { getLong("id") }`.
 - `BackHandler` needs `org.jetbrains.compose.ui:ui-backhandler` (already added).
 - In `detectTapGestures(onPress = { tryAwaitRelease() })`, press-and-hold is the reliable

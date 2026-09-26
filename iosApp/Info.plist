@@ -2,9 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Required by Compose Multiplatform so animations can run at 120Hz on ProMotion screens. -->
-	<key>CADisableMinimumFrameDurationOnPhone</key>
-	<true/>
 	<!-- The running timer shows on the Lock Screen and in the Dynamic Island. -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>

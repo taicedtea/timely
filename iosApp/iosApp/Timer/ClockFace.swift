@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 /// The cyan circle with the time in the middle ("Timer - On Open" / "On Counting" frames).

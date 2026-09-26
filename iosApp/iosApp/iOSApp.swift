@@ -1,10 +1,10 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 @main
 struct iOSApp: App {
     init() {
-        MainViewControllerKt.initialize()
+        KoinKt.startTimely()
     }
 
     var body: some Scene {

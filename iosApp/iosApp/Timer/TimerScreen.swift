@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 /// One job's timer: tap the circle to start, pause and resume; hold END to finish and add notes.

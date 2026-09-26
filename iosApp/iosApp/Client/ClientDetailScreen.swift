@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 /// One client: its jobs with their totals, in the client's color. Tap a job to open its Timer.

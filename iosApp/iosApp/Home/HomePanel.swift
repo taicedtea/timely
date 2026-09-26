@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 /// The bottom panel: "Resume Totim / iOS App" with a faint 00:00:00, or the session that's going,

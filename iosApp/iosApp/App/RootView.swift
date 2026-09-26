@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 /// The app's navigation stack. Home is the root; everything else is pushed on top.

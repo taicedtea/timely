@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 /// The app's own colors outside any client or job (Home, the all-clients History): paper with

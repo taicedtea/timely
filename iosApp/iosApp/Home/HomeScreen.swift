@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 /// Home: recent jobs, clients, and the Resume panel at the bottom. Rows take their job's or

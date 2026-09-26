@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.sqldelight)
+    // Swift-friendly API for the iOS framework: suspend → async, Flow → AsyncSequence, sealed → enums.
+    alias(libs.plugins.skie)
 }
 
 kotlin {
@@ -12,8 +14,16 @@ kotlin {
     }
     // Desktop JVM target is only used to run the shared unit tests quickly.
     jvm()
-    iosArm64()
-    iosSimulatorArm64()
+    // The iOS app (SwiftUI, in iosApp/) links this module as the "Shared" framework.
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { iosTarget ->
+        iosTarget.binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+            // SQLDelight's native driver links against the system SQLite.
+            linkerOpts.add("-lsqlite3")
+            binaryOption("bundleId", "com.taicedtea.timely.Shared")
+        }
+    }
 
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")

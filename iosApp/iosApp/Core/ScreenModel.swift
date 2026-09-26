@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import Observation
 
 /// Holds one shared (Kotlin) ViewModel for a SwiftUI screen and mirrors its `uiState`.

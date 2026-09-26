@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 // The color rules live in the shared module (color/Tones.kt), so iOS and Android paint the

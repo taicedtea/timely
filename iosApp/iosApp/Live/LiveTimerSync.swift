@@ -1,5 +1,5 @@
 import ActivityKit
-import ComposeApp
+import Shared
 import WidgetKit
 
 /// Keeps everything outside the app in step with the running timer: the App Group snapshot the

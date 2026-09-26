@@ -1,4 +1,4 @@
-import ComposeApp
+import Shared
 import SwiftUI
 
 // TODO(design): History. No frame yet; a stand-in until the Phase 6 Calendar.
