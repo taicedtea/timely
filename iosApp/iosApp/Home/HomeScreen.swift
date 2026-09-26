@@ -96,9 +96,12 @@ struct HomeScreen: View {
                 }
                 .listRowBackground(Color(hex: client.colorHex))
                 .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) { model.viewModel.onDeleteClientRequest(clientId: client.id) } label: {
+                    // Not role: .destructive, which removes the row before the confirm is answered;
+                    // on Cancel the list and the data disagree, and the next delete crashes.
+                    Button { model.viewModel.onDeleteClientRequest(clientId: client.id) } label: {
                         Label("Delete", systemImage: "trash")
                     }
+                    .tint(.red)
                 }
             }
         } header: {

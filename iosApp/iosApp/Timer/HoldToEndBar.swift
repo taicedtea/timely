@@ -8,7 +8,7 @@ struct HoldToEndBar: View {
     let onComplete: () -> Void
 
     static let barHeight: CGFloat = 97
-    private static let holdSeconds = 1.2
+    private static let holdSeconds = 0.9
 
     @State private var fill: CGFloat = 0
     @State private var isHolding = false

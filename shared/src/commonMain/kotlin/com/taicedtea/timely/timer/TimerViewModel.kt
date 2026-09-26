@@ -231,6 +231,16 @@ class TimerViewModel(
         }
     }
 
+    /** On the notes page, throws the session away (a mistake, say): nothing is saved, and it leaves. */
+    fun onDiscard() {
+        if (pendingEnd.value == null) return
+        viewModelScope.launch {
+            val entry = ownActiveEntry() ?: return@launch
+            timerRepository.deleteEntry(entry.id)
+            effectChannel.send(TimerEffect.Close)
+        }
+    }
+
     /**
      * On the notes page, back undoes the end: the timer is still running (or paused) as if END
      * was never held. Anywhere else, back leaves the Timer; a running timer keeps running.

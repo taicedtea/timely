@@ -31,6 +31,22 @@ class DeleteAndHistoryTest {
     }
 
     @Test
+    fun discardingTheActiveSessionLeavesNoTrace() = runTest {
+        val g = TestGraph()
+        val client = g.clients.addClient("Totim", "#FFB186")
+        val job = g.jobs.addJob(client.id, "Web App", null, "#C3B1E9")
+        val started = g.timer.start(job.id) as StartResult.Started
+        g.clock.advance(10.minutes)
+        g.timer.pause(started.entry.id)
+
+        g.timer.deleteEntry(started.entry.id)
+
+        assertNull(g.timer.getActiveEntry())
+        assertTrue(g.db.pauseQueries.selectAll().executeAsList().isEmpty())
+        assertTrue(g.timer.observeHistory(null).first().isEmpty())
+    }
+
+    @Test
     fun deletingAClientRemovesEverythingItOwned() = runTest {
         val g = TestGraph()
         val (totimId, sdId, _) = g.twoClients()

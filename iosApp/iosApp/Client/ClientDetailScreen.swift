@@ -78,9 +78,11 @@ struct ClientDetailScreen: View {
         }
         .listRowBackground(ribbon.background)
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { model.viewModel.onDeleteJobRequest(jobId: job.id) } label: {
+            // Not role: .destructive: it asks first (see HomeScreen's client rows).
+            Button { model.viewModel.onDeleteJobRequest(jobId: job.id) } label: {
                 Label("Delete", systemImage: "trash")
             }
+            .tint(.red)
         }
     }
 

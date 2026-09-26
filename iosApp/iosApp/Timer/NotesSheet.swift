@@ -2,7 +2,8 @@ import SwiftUI
 
 /// After holding END: the final time and an optional note ("Timer - End" frame), as a native sheet.
 /// Save ends the session at the moment the hold finished. Swiping the sheet away (or
-/// "Keep timing") undoes the end, and the timer carries on as if END was never held.
+/// "Keep timing") undoes the end, and the timer carries on as if END was never held. The trash
+/// at the bottom throws the session away after a confirm, for time that was a mistake.
 struct NotesSheet: View {
     let clientName: String
     let jobName: String
@@ -10,8 +11,10 @@ struct NotesSheet: View {
     let colorHex: String
     let onSave: (String) -> Void
     let onKeepTiming: () -> Void
+    let onDiscard: () -> Void
 
     @State private var notes = ""
+    @State private var isConfirmingDiscard = false
     @FocusState private var isEditing: Bool
 
     var body: some View {
@@ -45,6 +48,11 @@ struct NotesSheet: View {
                 .padding(.horizontal, 20)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) { trashButton(surface) }
+            .alert("Are you sure you'd like to delete this time?", isPresented: $isConfirmingDiscard) {
+                Button("Yes", role: .destructive, action: onDiscard)
+                Button("No", role: .cancel) {}
+            }
             .navigationTitle("Session done")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -61,5 +69,20 @@ struct NotesSheet: View {
         .presentationDetents([.large])
         .presentationBackground(surface.background)
         .preferredColorScheme(surface.colorScheme)
+    }
+
+    // TODO(design): no frame has the trash button yet.
+    private func trashButton(_ surface: Surface) -> some View {
+        Button {
+            isConfirmingDiscard = true
+        } label: {
+            Image(systemName: "trash")
+                .font(.title2)
+                .foregroundStyle(surface.muted)
+                .frame(width: 56, height: 56)
+                .contentShape(.rect)
+        }
+        .accessibilityLabel("Delete this time")
+        .padding(.bottom, 8)
     }
 }

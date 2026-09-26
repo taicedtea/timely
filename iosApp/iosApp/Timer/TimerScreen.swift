@@ -109,7 +109,8 @@ struct TimerScreen: View {
             clock: state.clock,
             colorHex: state.colorHex,
             onSave: save,
-            onKeepTiming: { model.viewModel.onBack() }
+            onKeepTiming: { model.viewModel.onBack() },
+            onDiscard: discard
         )
     }
 
@@ -122,6 +123,11 @@ struct TimerScreen: View {
                 if !isPresented && !didSubmit { model.viewModel.onBack() }
             }
         )
+    }
+
+    private func discard() {
+        didSubmit = true
+        model.viewModel.onDiscard()
     }
 
     private func save(_ notes: String) {
@@ -165,7 +171,27 @@ private struct TimerPage: View {
     let onCircleTap: () -> Void
     let onBlockedTap: () -> Void
 
+    /// The circle is centered in the space between the job name and the END bar. That space is
+    /// the same whether or not the bar is showing, so the circle doesn't jump when it appears.
     var body: some View {
+        VStack(spacing: 0) {
+            jobName
+            clock
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Color.clear
+                .frame(height: HoldToEndBar.barHeight)
+        }
+    }
+
+    private var jobName: some View {
+        Text(state.jobName)
+            .font(.title3.weight(.medium))
+            .foregroundStyle(surface.title)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var clock: some View {
         ZStack {
             ClockFace(
                 countingFrom: state.countingFromEpochMillis.map { Date(epochMillis: $0.int64Value) },
@@ -179,13 +205,6 @@ private struct TimerPage: View {
 
             statusLine
                 .offset(y: fullDiameter / 2 + 40)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .topLeading) {
-            Text(state.jobName)
-                .font(.title3.weight(.medium))
-                .foregroundStyle(surface.title)
-                .padding(.horizontal, 20)
         }
     }
 
