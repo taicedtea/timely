@@ -32,6 +32,12 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.ui)
+            implementation(compose.components.resources)
+            implementation(libs.lifecycle.viewmodel.compose)
+            implementation(libs.lifecycle.runtime.compose)
+            implementation(libs.navigation.compose)
+            implementation(libs.compose.backhandler)
+            implementation(libs.koin.compose.viewmodel)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
@@ -39,6 +45,10 @@ kotlin {
             implementation(libs.koin.android)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.taicedtea.timely.resources"
 }
 
 android {

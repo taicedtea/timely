@@ -1,5 +1,6 @@
 package com.taicedtea.timely.time
 
+import com.taicedtea.timely.model.Pause
 import com.taicedtea.timely.model.TimeEntry
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -19,11 +20,29 @@ import kotlin.time.Instant
 fun elapsed(startedAt: Instant, now: Instant): Duration =
     (now - startedAt).coerceAtLeast(ZERO)
 
-/** Length of an entry. A running entry counts up to [now]. */
-fun TimeEntry.duration(now: Instant): Duration =
-    elapsed(startedAt, endedAt ?: now)
+/**
+ * Time actually worked in an entry: start to end (or [now] if it's still going),
+ * minus its pauses. A paused entry stops growing.
+ */
+fun TimeEntry.duration(now: Instant): Duration {
+    val end = endedAt ?: now
+    return (elapsed(startedAt, end) - pausedTime(now)).coerceAtLeast(ZERO)
+}
 
-/** Sum of all completed entries. Running entries are left out, since their length isn't final yet. */
+/** Total time spent paused, counting an open pause up to [now]. Pauses are clipped to the entry's own span. */
+fun TimeEntry.pausedTime(now: Instant): Duration {
+    val end = endedAt ?: now
+    return pauses.fold(ZERO) { sum, pause -> sum + pause.lengthWithin(startedAt, end) }
+}
+
+/** How long one pause lasted, clipped to [from, until]. An open pause runs until [until]. */
+fun Pause.lengthWithin(from: Instant, until: Instant): Duration {
+    val start = maxOf(pausedAt, from)
+    val end = minOf(resumedAt ?: until, until)
+    return elapsed(start, end)
+}
+
+/** Sum of all completed entries. Active entries are left out, since their length isn't final yet. */
 fun totalOf(entries: List<TimeEntry>): Duration =
     entries.filter { !it.isActive }
         .fold(ZERO) { sum, entry -> sum + entry.duration(entry.endedAt!!) }

@@ -3,8 +3,11 @@ CREATE TABLE job (
     clientId INTEGER NOT NULL REFERENCES client(id),
     name TEXT NOT NULL,
     description TEXT,
+    colorHex TEXT NOT NULL,
     createdAt INTEGER NOT NULL,
-    archived INTEGER NOT NULL DEFAULT 0
+    archived INTEGER NOT NULL DEFAULT 0,
+    -- Set when the job is swiped out of Recent. It shows again once it's timed after this.
+    hiddenFromRecentAt INTEGER
 );
 
 CREATE INDEX job_clientId ON job(clientId);
@@ -16,10 +19,10 @@ selectById:
 SELECT * FROM job WHERE id = ?;
 
 insert:
-INSERT INTO job (clientId, name, description, createdAt, archived) VALUES (?, ?, ?, ?, 0);
+INSERT INTO job (clientId, name, description, colorHex, createdAt, archived) VALUES (?, ?, ?, ?, ?, 0);
 
 update:
-UPDATE job SET name = ?, description = ? WHERE id = ?;
+UPDATE job SET name = ?, description = ?, colorHex = ? WHERE id = ?;
 
 setArchived:
 UPDATE job SET archived = ? WHERE id = ?;
@@ -27,10 +30,14 @@ UPDATE job SET archived = ? WHERE id = ?;
 lastInsertedId:
 SELECT last_insert_rowid();
 
+hideFromRecent:
+UPDATE job SET hiddenFromRecentAt = ? WHERE id = ?;
+
 -- Jobs ordered by when they were last timed, newest first. Powers "Recent" and "resume last job".
+-- A job swiped out of Recent stays out until it's timed again.
 selectRecent:
 SELECT
-    job.id, job.clientId, job.name, job.description, job.createdAt, job.archived,
+    job.id, job.clientId, job.name, job.description, job.colorHex, job.createdAt, job.archived,
     client.name AS clientName, client.colorHex AS clientColorHex,
     client.createdAt AS clientCreatedAt, client.archived AS clientArchived,
     MAX(timeEntry.startedAt) AS lastUsedAt
@@ -39,5 +46,12 @@ JOIN job ON job.id = timeEntry.jobId
 JOIN client ON client.id = job.clientId
 WHERE job.archived = 0 AND client.archived = 0
 GROUP BY job.id
+HAVING job.hiddenFromRecentAt IS NULL OR MAX(timeEntry.startedAt) >= job.hiddenFromRecentAt
 ORDER BY lastUsedAt DESC
 LIMIT :limit;
+
+delete:
+DELETE FROM job WHERE id = ?;
+
+deleteByClient:
+DELETE FROM job WHERE clientId = ?;

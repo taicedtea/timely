@@ -24,3 +24,6 @@ UPDATE client SET archived = ? WHERE id = ?;
 
 lastInsertedId:
 SELECT last_insert_rowid();
+
+delete:
+DELETE FROM client WHERE id = ?;

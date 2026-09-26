@@ -5,5 +5,11 @@
 	<!-- Required by Compose Multiplatform so animations can run at 120Hz on ProMotion screens. -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- The launch screen matches the intro's paper background, so the intro starts without a flash. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

@@ -28,10 +28,12 @@ class JobRepository(
         queries.selectActiveByClient(clientId).asFlow().mapToList(dispatcher)
             .map { rows -> rows.map { it.toModel() } }
 
-    /** A client's jobs, each with its total tracked time. Re-emits whenever a job or entry changes. */
+    /** A client's jobs, each with its total time worked (pauses excluded). Re-emits whenever a job, entry, or pause changes. */
     fun observeJobsWithTotals(clientId: Long): Flow<List<JobWithTotal>> {
-        val entries = db.timeEntryQueries.selectByClient(clientId).asFlow().mapToList(dispatcher)
-            .map { rows -> rows.map { it.toModel() } }
+        val entries = combine(
+            db.timeEntryQueries.selectByClient(clientId).asFlow().mapToList(dispatcher),
+            db.pauseQueries.selectByClient(clientId).asFlow().mapToList(dispatcher),
+        ) { rows, pauses -> rows.withPauses(pauses) }
         return combine(observeJobs(clientId), entries) { jobs, clientEntries ->
             val totals = totalsByJob(clientEntries)
             jobs.map { job -> JobWithTotal(job, totals[job.id] ?: ZERO) }
@@ -54,28 +56,43 @@ class JobRepository(
         queries.selectRecent(1).executeAsOneOrNull()?.toModel()
     }
 
-    suspend fun addJob(clientId: Long, name: String, description: String?): Job = withContext(dispatcher) {
+    suspend fun addJob(clientId: Long, name: String, description: String?, colorHex: String): Job = withContext(dispatcher) {
         val cleanName = requireName(name)
+        val cleanColor = requireColorHex(colorHex)
         val id = queries.transactionWithResult {
             requireNotNull(db.clientQueries.selectById(clientId).executeAsOneOrNull()) {
                 "No client with id $clientId"
             }
-            queries.insert(clientId, cleanName, description.cleaned(), clock.now().toEpochMilliseconds())
+            queries.insert(clientId, cleanName, description.cleaned(), cleanColor, clock.now().toEpochMilliseconds())
             queries.lastInsertedId().executeAsOne()
         }
         queries.selectById(id).executeAsOne().toModel()
     }
 
-    suspend fun updateJob(id: Long, name: String, description: String?) = withContext(dispatcher) {
-        queries.update(requireName(name), description.cleaned(), id)
+    suspend fun updateJob(id: Long, name: String, description: String?, colorHex: String) = withContext(dispatcher) {
+        queries.update(requireName(name), description.cleaned(), requireColorHex(colorHex), id)
     }
 
     suspend fun setArchived(id: Long, archived: Boolean) = withContext(dispatcher) {
         queries.setArchived(archived.toFlag(), id)
     }
 
+    /** Permanently deletes the job with all of its sessions and pauses. The UI confirms first. */
+    suspend fun deleteJob(id: Long) = withContext(dispatcher) {
+        db.transaction {
+            db.pauseQueries.deleteByJob(id)
+            db.timeEntryQueries.deleteByJob(id)
+            queries.delete(id)
+        }
+    }
+
+    /** Takes a job out of Recent. Its history stays, and it comes back the next time it's timed. */
+    suspend fun hideFromRecent(id: Long) = withContext(dispatcher) {
+        queries.hideFromRecent(clock.now().toEpochMilliseconds(), id)
+    }
+
     companion object {
-        const val RECENT_LIMIT = 3
+        const val RECENT_LIMIT = 10
     }
 }
 
@@ -85,6 +102,7 @@ private fun com.taicedtea.timely.db.SelectRecent.toModel() = RecentJob(
         clientId = clientId,
         name = name,
         description = description,
+        colorHex = colorHex,
         createdAt = createdAt.toInstant(),
         archived = archived == 1L,
     ),

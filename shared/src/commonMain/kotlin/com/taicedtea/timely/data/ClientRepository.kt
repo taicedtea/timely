@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
 class ClientRepository(
-    db: TimelyDatabase,
+    private val db: TimelyDatabase,
     private val clock: Clock,
     private val dispatcher: CoroutineDispatcher,
 ) {
@@ -40,6 +40,19 @@ class ClientRepository(
 
     suspend fun updateClient(id: Long, name: String, colorHex: String) = withContext(dispatcher) {
         queries.update(requireName(name), requireColorHex(colorHex), id)
+    }
+
+    /**
+     * Permanently deletes the client with all of its jobs, sessions, and pauses.
+     * This can't be undone; the UI confirms first.
+     */
+    suspend fun deleteClient(id: Long) = withContext(dispatcher) {
+        db.transaction {
+            db.pauseQueries.deleteByClient(id)
+            db.timeEntryQueries.deleteByClient(id)
+            db.jobQueries.deleteByClient(id)
+            queries.delete(id)
+        }
     }
 
     /** Archived clients disappear from lists but keep their history. */
