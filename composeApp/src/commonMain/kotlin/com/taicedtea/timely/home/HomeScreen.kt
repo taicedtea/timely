@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.taicedtea.timely.theme.Emphasis
+import com.taicedtea.timely.color.Emphasis
 import com.taicedtea.timely.theme.colorFromHex
 import com.taicedtea.timely.theme.surfaceColors
 import com.taicedtea.timely.theme.Spacing

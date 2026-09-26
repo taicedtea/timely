@@ -4,11 +4,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.taicedtea.timely.presentation.ConfirmDelete
 import com.taicedtea.timely.theme.TimelyColors
 import com.taicedtea.timely.theme.TimelyTheme
-
-/** What's about to be deleted, and what goes with it. */
-data class ConfirmDelete(val title: String, val message: String)
 
 // TODO(design): delete confirmation. No frame yet.
 /** "Delete Totim?" with what it takes with it. Deleting clients and jobs can't be undone. */

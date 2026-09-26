@@ -28,6 +28,8 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
             api(libs.kotlinx.datetime)
             api(libs.koin.core)
+            // Screen ViewModels live here so Android (Compose) and iOS (SwiftUI) share them.
+            api(libs.lifecycle.viewmodel)
             implementation(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines)
         }

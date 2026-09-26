@@ -10,7 +10,7 @@ import com.taicedtea.timely.data.JobRepository
 import com.taicedtea.timely.data.StartResult
 import com.taicedtea.timely.data.TimerRepository
 import com.taicedtea.timely.time.toClockParts
-import com.taicedtea.timely.ui.ConfirmDelete
+import com.taicedtea.timely.presentation.ConfirmDelete
 import com.taicedtea.timely.time.workedTicks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel

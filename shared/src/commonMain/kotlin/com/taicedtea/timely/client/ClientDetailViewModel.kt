@@ -10,7 +10,7 @@ import com.taicedtea.timely.data.JobRepository
 import com.taicedtea.timely.time.formatDateTime
 import com.taicedtea.timely.time.formatTotal
 import com.taicedtea.timely.time.ticks
-import com.taicedtea.timely.ui.ConfirmDelete
+import com.taicedtea.timely.presentation.ConfirmDelete
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
