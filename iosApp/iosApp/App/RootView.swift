@@ -5,16 +5,24 @@ import SwiftUI
 struct RootView: View {
     @State private var router = Router()
     @State private var app = ScreenModel(ViewModels.shared.app()) { $0.isDay }
-    @State private var statusBar = ComposeStatusBar()
     @State private var appearance = ScreenAppearance()
     @State private var checkedActiveTimer = false
+    /// The intro plays once per launch, over the app, which loads underneath it.
+    @State private var showsIntro = true
 
     var body: some View {
-        NavigationStack(path: $router.path) {
-            HomeScreen()
-                .navigationDestination(for: Route.self) { route in
-                    destination(route)
-                }
+        ZStack {
+            NavigationStack(path: $router.path) {
+                HomeScreen()
+                    .navigationDestination(for: Route.self) { route in
+                        destination(route)
+                    }
+            }
+            if showsIntro {
+                IntroView { withAnimation(.easeOut(duration: 0.5)) { showsIntro = false } }
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
         }
         .environment(router)
         .environment(appearance)
@@ -72,7 +80,7 @@ struct RootView: View {
         case .client(let id, let startAddingJob):
             ClientDetailScreen(clientId: id, startAddingJob: startAddingJob)
         case .history(let clientId):
-            HistoryHost(clientId: clientId, statusBar: statusBar)
+            HistoryScreen(clientId: clientId)
         }
     }
 
@@ -93,22 +101,4 @@ struct RootView: View {
 extension EnvironmentValues {
     /// Day (6am–6pm) uses the paper palette, night the ink one.
     @Entry var isDay: Bool = true
-}
-
-// MARK: - Screens still in Compose (TEMPORARY, replaced one by one)
-
-private struct HistoryHost: View {
-    let clientId: Int64?
-    let statusBar: ComposeStatusBar
-    @Environment(Router.self) private var router
-
-    var body: some View {
-        ComposeScreen {
-            HostedScreensKt.HistoryViewController(
-                clientId: clientId.map { KotlinLong(value: $0) },
-                onBack: { router.pop() }
-            )
-        }
-        .composeHosted(statusBar)
-    }
 }
