@@ -1,0 +1,43 @@
+CREATE TABLE job (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    clientId INTEGER NOT NULL REFERENCES client(id),
+    name TEXT NOT NULL,
+    description TEXT,
+    createdAt INTEGER NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX job_clientId ON job(clientId);
+
+selectActiveByClient:
+SELECT * FROM job WHERE clientId = ? AND archived = 0 ORDER BY createdAt ASC;
+
+selectById:
+SELECT * FROM job WHERE id = ?;
+
+insert:
+INSERT INTO job (clientId, name, description, createdAt, archived) VALUES (?, ?, ?, ?, 0);
+
+update:
+UPDATE job SET name = ?, description = ? WHERE id = ?;
+
+setArchived:
+UPDATE job SET archived = ? WHERE id = ?;
+
+lastInsertedId:
+SELECT last_insert_rowid();
+
+-- Jobs ordered by when they were last timed, newest first. Powers "Recent" and "resume last job".
+selectRecent:
+SELECT
+    job.id, job.clientId, job.name, job.description, job.createdAt, job.archived,
+    client.name AS clientName, client.colorHex AS clientColorHex,
+    client.createdAt AS clientCreatedAt, client.archived AS clientArchived,
+    MAX(timeEntry.startedAt) AS lastUsedAt
+FROM timeEntry
+JOIN job ON job.id = timeEntry.jobId
+JOIN client ON client.id = job.clientId
+WHERE job.archived = 0 AND client.archived = 0
+GROUP BY job.id
+ORDER BY lastUsedAt DESC
+LIMIT :limit;

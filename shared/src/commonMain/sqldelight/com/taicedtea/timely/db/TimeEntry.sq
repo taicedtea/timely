@@ -1,0 +1,53 @@
+-- endedAt IS NULL marks the one active timer. jobId IS NULL marks an unassigned Quick Timer entry.
+CREATE TABLE timeEntry (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    jobId INTEGER REFERENCES job(id),
+    startedAt INTEGER NOT NULL,
+    endedAt INTEGER,
+    notes TEXT,
+    createdAt INTEGER NOT NULL
+);
+
+CREATE INDEX timeEntry_jobId ON timeEntry(jobId);
+CREATE INDEX timeEntry_startedAt ON timeEntry(startedAt);
+
+selectActive:
+SELECT * FROM timeEntry WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1;
+
+selectById:
+SELECT * FROM timeEntry WHERE id = ?;
+
+selectByJob:
+SELECT * FROM timeEntry WHERE jobId = ? ORDER BY startedAt DESC;
+
+selectByClient:
+SELECT timeEntry.*
+FROM timeEntry
+JOIN job ON job.id = timeEntry.jobId
+WHERE job.clientId = ?
+ORDER BY timeEntry.startedAt DESC;
+
+-- Entries that started inside [from, until). Used by the calendar.
+selectStartedBetween:
+SELECT * FROM timeEntry WHERE startedAt >= :from AND startedAt < :until ORDER BY startedAt ASC;
+
+insert:
+INSERT INTO timeEntry (jobId, startedAt, endedAt, notes, createdAt) VALUES (?, ?, NULL, NULL, ?);
+
+lastInsertedId:
+SELECT last_insert_rowid();
+
+setEndedAt:
+UPDATE timeEntry SET endedAt = ? WHERE id = ? AND endedAt IS NULL;
+
+setNotes:
+UPDATE timeEntry SET notes = ? WHERE id = ?;
+
+setJob:
+UPDATE timeEntry SET jobId = ? WHERE id = ?;
+
+updateTimes:
+UPDATE timeEntry SET startedAt = ?, endedAt = ? WHERE id = ?;
+
+delete:
+DELETE FROM timeEntry WHERE id = ?;
