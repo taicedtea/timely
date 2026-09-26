@@ -77,8 +77,13 @@ class JobRepository(
         queries.setArchived(archived.toFlag(), id)
     }
 
+    /** Takes a job out of Recent. Its history stays, and it comes back the next time it's timed. */
+    suspend fun hideFromRecent(id: Long) = withContext(dispatcher) {
+        queries.hideFromRecent(clock.now().toEpochMilliseconds(), id)
+    }
+
     companion object {
-        const val RECENT_LIMIT = 3
+        const val RECENT_LIMIT = 10
     }
 }
 

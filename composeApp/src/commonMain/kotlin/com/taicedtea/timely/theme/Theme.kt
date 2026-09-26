@@ -8,7 +8,9 @@ import androidx.compose.ui.unit.dp
 /** Spacing, measured from the frames. */
 object Spacing {
     val homeEdge = 36.dp        // "Recent" / "Clients" headers on Home
-    val listIndent = 40.dp      // Home list items sit this far right of the header
+    val ribbonText = 32.dp      // Text inside Home ribbons
+    val ribbonHeight = 57.dp    // Home ribbons (Recent and Clients)
+    val ribbonGap = 14.dp       // Space between ribbons
     val detailEdge = 28.dp      // Client Detail and Timer screens
     val rowGap = 10.dp          // Space between job rows
     val sectionGap = 48.dp

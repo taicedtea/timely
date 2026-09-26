@@ -1,0 +1,2 @@
+-- Version 1 → 2: jobs can be swiped out of Recent.
+ALTER TABLE job ADD COLUMN hiddenFromRecentAt INTEGER;

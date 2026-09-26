@@ -15,9 +15,13 @@ import org.jetbrains.compose.resources.Font
 @Immutable
 data class TimelyType(
     val wordmark: TextStyle,     // "Timely"
-    val display: TextStyle,      // "Recent", "Clients", client name title
+    val display: TextStyle,      // Client name title on Client Detail
+    val homeHeader: TextStyle,   // "Recent", "Clients"
     val header: TextStyle,       // "Jobs"
-    val listLarge: TextStyle,    // Client names on Home
+    val listLarge: TextStyle,    // Client names on the Home list (pre-ribbon frames)
+    val ribbon: TextStyle,       // Text on Home ribbons
+    val ribbonJob: TextStyle,    // " / iOS App": the job half of a Recent ribbon
+    val panelLabel: TextStyle,   // "Resume Totim / ios App"
     val listMedium: TextStyle,   // Recent "Client / Job", panel label
     val jobTitle: TextStyle,     // Job row name
     val stat: TextStyle,         // "234 hrs"
@@ -39,16 +43,23 @@ fun rememberTimelyType(): TimelyType {
         Font(Res.font.geist, FontWeight.SemiBold),
         Font(Res.font.geist, FontWeight.Bold),
     )
-    val geistMono = FontFamily(Font(Res.font.geist_mono, FontWeight.Bold))
+    val geistMono = FontFamily(
+        Font(Res.font.geist_mono, FontWeight.Normal),
+        Font(Res.font.geist_mono, FontWeight.Bold),
+    )
 
     fun style(size: Int, weight: FontWeight, family: FontFamily = geist) =
         TextStyle(fontFamily = family, fontSize = size.sp, fontWeight = weight)
 
     return TimelyType(
-        wordmark = style(30, FontWeight.Bold),
+        wordmark = style(20, FontWeight.Bold),
         display = style(48, FontWeight.Bold),
+        homeHeader = style(38, FontWeight.Bold),
         header = style(36, FontWeight.Bold),
         listLarge = style(28, FontWeight.Bold),
+        ribbon = style(24, FontWeight.Bold),
+        ribbonJob = style(17, FontWeight.Normal),
+        panelLabel = style(24, FontWeight.Bold),
         listMedium = style(24, FontWeight.Bold),
         jobTitle = style(28, FontWeight.Medium),
         stat = style(18, FontWeight.SemiBold),

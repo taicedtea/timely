@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,6 +32,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taicedtea.timely.theme.Emphasis
+import com.taicedtea.timely.theme.HomeHeaderColor
+import com.taicedtea.timely.theme.surfaceColors
 import com.taicedtea.timely.theme.Spacing
 import com.taicedtea.timely.theme.TimelyColors
 import com.taicedtea.timely.theme.TimelyTheme
@@ -66,8 +71,12 @@ fun HomeScreen(
             Wordmark()
             if (!state.isLoading) {
                 if (state.hasRecent) {
-                    RecentSection(state.recent, onClick = viewModel::onRecentClick)
-                    Spacer(Modifier.height(Spacing.sectionGap))
+                    RecentSection(
+                        items = state.recent,
+                        onClick = viewModel::onRecentClick,
+                        onRemove = viewModel::onRemoveFromRecent,
+                    )
+                    Spacer(Modifier.height(32.dp))
                 }
                 ClientsSection(
                     clients = state.clients,
@@ -95,7 +104,7 @@ private fun Wordmark() {
         text = "Timely",
         style = TimelyTheme.type.wordmark,
         color = TimelyColors.Paper.copy(alpha = Emphasis.Wordmark),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )
 }
@@ -106,34 +115,62 @@ private fun SectionHeader(title: String, trailing: @Composable () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(start = Spacing.homeEdge, end = Spacing.homeEdge),
     ) {
-        Text(title, style = TimelyTheme.type.display, color = TimelyColors.Paper, modifier = Modifier.weight(1f))
+        Text(title, style = TimelyTheme.type.homeHeader, color = HomeHeaderColor, modifier = Modifier.weight(1f))
         trailing()
     }
 }
 
+/** Ribbons show three at a time; more scroll inside the section. */
+private val ThreeRibbons = Spacing.ribbonHeight * 3 + Spacing.ribbonGap * 2
+
 @Composable
-private fun RecentSection(items: List<RecentItem>, onClick: (jobId: Long) -> Unit) {
+private fun RibbonList(content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(Spacing.ribbonGap),
+        modifier = Modifier.fillMaxWidth().heightIn(max = ThreeRibbons),
+        content = content,
+    )
+}
+
+@Composable
+private fun RecentSection(
+    items: List<RecentItem>,
+    onClick: (jobId: Long) -> Unit,
+    onRemove: (jobId: Long) -> Unit,
+) {
     SectionHeader("Recent") {
         // TODO(phase 6): open the all-clients Calendar.
-        CalendarIcon(TimelyColors.Paper.copy(alpha = Emphasis.Icon))
+        CalendarIcon(HomeHeaderColor, width = 37.dp)
     }
     Spacer(Modifier.height(14.dp))
-    items.forEach { item ->
-        // "Totim / ios app": client in bold, job in regular.
-        val label = buildAnnotatedString {
-            append(item.clientName)
-            withStyle(SpanStyle(fontWeight = FontWeight.Normal)) { append(" / ${item.jobName}") }
-        }
-        HomeListItem(onClick = { onClick(item.jobId) }) {
-            Text(
-                label,
-                style = TimelyTheme.type.listMedium,
-                color = TimelyColors.Paper,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+    RibbonList {
+        items(items, key = { it.jobId }) { item ->
+            SwipeableRibbon(
+                colorHex = item.colorHex,
+                onClick = { onClick(item.jobId) },
+                onRemove = { onRemove(item.jobId) },
+            ) {
+                RecentLabel(item)
+            }
         }
     }
+}
+
+/** "Totim / iOS App": client large and bold, job smaller, in whichever of dark/light reads on the job's color. */
+@Composable
+private fun RecentLabel(item: RecentItem) {
+    val type = TimelyTheme.type
+    val label = buildAnnotatedString {
+        append(item.clientName)
+        withStyle(type.ribbonJob.toSpanStyle()) { append(" / ${item.jobName}") }
+    }
+    Text(
+        label,
+        style = type.ribbon,
+        color = surfaceColors(item.colorHex).text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -144,7 +181,7 @@ private fun ClientsSection(
 ) {
     SectionHeader("Clients") {
         Box(Modifier.clickable(onClick = onAddClick).padding(8.dp)) {
-            PlusIcon(TimelyColors.Paper)
+            PlusIcon(HomeHeaderColor, iconSize = 29.dp)
         }
     }
     if (clients.isEmpty()) {
@@ -157,23 +194,18 @@ private fun ClientsSection(
         return
     }
     Spacer(Modifier.height(14.dp))
-    clients.forEach { client ->
-        HomeListItem(onClick = { onClientClick(client.id) }) {
-            Text(client.name, style = TimelyTheme.type.listLarge, color = TimelyColors.Paper)
+    RibbonList {
+        items(clients, key = { it.id }) { client ->
+            Ribbon(colorHex = client.colorHex, onClick = { onClientClick(client.id) }) {
+                Text(
+                    client.name,
+                    style = TimelyTheme.type.ribbon,
+                    color = surfaceColors(client.colorHex).text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-    }
-}
-
-/** A tappable list line, indented under its section header. */
-@Composable
-private fun HomeListItem(onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = Spacing.homeEdge + Spacing.listIndent, end = Spacing.homeEdge, top = 8.dp, bottom = 8.dp),
-    ) {
-        content()
     }
 }
 
@@ -194,8 +226,8 @@ private fun BottomPanel(panel: PanelState, onClick: () -> Unit) {
             .height(PanelHeight),
     ) {
         Text(
-            text = panel.label,
-            style = TimelyTheme.type.listMedium,
+            text = panel.label(),
+            style = TimelyTheme.type.panelLabel,
             color = TimelyColors.Paper,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -205,5 +237,11 @@ private fun BottomPanel(panel: PanelState, onClick: () -> Unit) {
     }
 }
 
-// The panel is 277pt tall in the 874pt frame; the home indicator area is added below it.
-private val PanelHeight = 245.dp
+/** "Resume Totim / ios App": action and client bold, job regular. */
+private fun PanelState.label() = buildAnnotatedString {
+    append(listOfNotNull(action.takeIf { it.isNotEmpty() }, clientName).joinToString(" "))
+    jobName?.let { withStyle(SpanStyle(fontWeight = FontWeight.Normal)) { append(" / $it") } }
+}
+
+// The panel is 178pt tall in the 874pt frame; the home indicator area is added below it.
+private val PanelHeight = 144.dp

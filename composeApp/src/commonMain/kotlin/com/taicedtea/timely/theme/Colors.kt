@@ -35,6 +35,19 @@ object Emphasis {
 }
 
 /**
+ * "Recent" / "Clients" and the calendar icon on Home. The ribbons frame softens them to 73%
+ * white, which is 2.5:1 on the green; this keeps the softening but lifts it to the 3:1
+ * large-text minimum.
+ *
+ * A getter rather than a stored value: stored, it was read before the colors it depends on were
+ * ready on iOS and came out black.
+ */
+val HomeHeaderColor: Color
+    get() = TimelyColors.Paper.copy(
+        alpha = readableAlpha(PaperRgb, Rgb(0x62, 0x96, 0x77), Emphasis.Wordmark, minContrast = 3.0),
+    )
+
+/**
  * The colors for one surface tinted by a client or job. Text colors are worked out
  * from the background, so any color the user picks stays readable (4.5:1 or better).
  */

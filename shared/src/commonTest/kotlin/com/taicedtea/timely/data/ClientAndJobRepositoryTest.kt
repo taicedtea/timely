@@ -100,7 +100,7 @@ class ClientAndJobRepositoryTest {
         g.timeOn(a.id, 10.minutes) // a used again, now most recent
         g.timeOn(d.id, 10.minutes)
 
-        val recent = g.jobs.observeRecentJobs().first()
+        val recent = g.jobs.observeRecentJobs(limit = 3).first()
         assertEquals(listOf("Web App", "iOS App", "Site"), recent.map { it.job.name })
         assertEquals("Totim", recent.first().client.name)
     }
@@ -158,5 +158,47 @@ class JobColorTest {
         val g = TestGraph()
         val client = g.clients.addClient("Totim", "#FFB385")
         assertFailsWith<IllegalArgumentException> { g.jobs.addJob(client.id, "iOS App", null, "blue") }
+    }
+}
+
+class HideFromRecentTest {
+    @Test
+    fun hiddenJobLeavesRecentUntilItsTimedAgain() = runTest {
+        val g = TestGraph()
+        val client = g.clients.addClient("Totim", "#FFB186")
+        val ios = g.jobs.addJob(client.id, "iOS App", null, "#FFB186")
+        val web = g.jobs.addJob(client.id, "Web App", null, "#C3B1E9")
+        g.timeOn(ios.id, 10.minutes)
+        g.timeOn(web.id, 10.minutes)
+
+        g.jobs.hideFromRecent(web.id)
+        assertEquals(listOf("iOS App"), g.jobs.observeRecentJobs().first().map { it.job.name })
+
+        g.timeOn(web.id, 10.minutes)
+        assertEquals(listOf("Web App", "iOS App"), g.jobs.observeRecentJobs().first().map { it.job.name })
+    }
+
+    @Test
+    fun resumeSkipsAJobSwipedOutOfRecent() = runTest {
+        val g = TestGraph()
+        val client = g.clients.addClient("Totim", "#FFB186")
+        val ios = g.jobs.addJob(client.id, "iOS App", null, "#FFB186")
+        val web = g.jobs.addJob(client.id, "Web App", null, "#C3B1E9")
+        g.timeOn(ios.id, 10.minutes)
+        g.timeOn(web.id, 10.minutes)
+        g.jobs.hideFromRecent(web.id)
+
+        val resumed = g.timer.resumeLastJob() as StartResult.Started
+        assertEquals(ios.id, resumed.entry.jobId)
+    }
+
+    @Test
+    fun hidingKeepsHistoryAndTotals() = runTest {
+        val g = TestGraph()
+        val client = g.clients.addClient("Totim", "#FFB186")
+        val ios = g.jobs.addJob(client.id, "iOS App", null, "#FFB186")
+        g.timeOn(ios.id, 1.hours)
+        g.jobs.hideFromRecent(ios.id)
+        assertEquals(1.hours, g.jobs.observeJobsWithTotals(client.id).first().single().total)
     }
 }

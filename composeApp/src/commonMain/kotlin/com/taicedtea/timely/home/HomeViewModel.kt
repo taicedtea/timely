@@ -43,7 +43,10 @@ data class HomeUiState(
  * to resume the last job, or is disabled ("start last job") when nothing has been timed yet.
  */
 data class PanelState(
-    val label: String = "start last job",
+    /** Leading words, e.g. "Resume" or "Paused". Shown bold with the client. */
+    val action: String = "start last job",
+    val clientName: String? = null,
+    val jobName: String? = null,
     val time: String = "00:00:00",
     val isLive: Boolean = false,
     val isEnabled: Boolean = false,
@@ -52,9 +55,9 @@ data class PanelState(
 /** The Add Client sheet is open, with a random color already picked for the time of day. */
 data class AddClientForm(val suggestedColor: String, val tone: PastelTone)
 
-data class RecentItem(val jobId: Long, val clientName: String, val jobName: String)
+data class RecentItem(val jobId: Long, val clientName: String, val jobName: String, val colorHex: String)
 
-data class ClientItem(val id: Long, val name: String)
+data class ClientItem(val id: Long, val name: String, val colorHex: String)
 
 /** One-off navigation requests from Home. */
 sealed interface HomeEffect {
@@ -79,15 +82,17 @@ class HomeViewModel(
     /** The active session (if any) with its live time and "Client / Job" label. */
     private val live: Flow<PanelState?> = timerRepository.observeActiveEntry().flatMapLatest { entry ->
         if (entry == null) return@flatMapLatest flowOf(null)
-        val label: Flow<String> = when (val jobId = entry.jobId) {
-            null -> flowOf("Quick Timer")
+        val names: Flow<Pair<String, String?>> = when (val jobId = entry.jobId) {
+            null -> flowOf("Quick Timer" to null)
             else -> jobRepository.observeJob(jobId).flatMapLatest { job ->
-                if (job == null) flowOf("") else clientRepository.observeClient(job.clientId).map { "${it?.name.orEmpty()} / ${job.name}" }
+                if (job == null) flowOf("" to null) else clientRepository.observeClient(job.clientId).map { it?.name.orEmpty() to job.name }
             }
         }
-        combine(label, clock.workedTicks(entry)) { name, worked ->
+        combine(names, clock.workedTicks(entry)) { (client, job), worked ->
             PanelState(
-                label = if (entry.isPaused) "paused · $name" else name,
+                action = if (entry.isPaused) "Paused" else "",
+                clientName = client,
+                jobName = job,
                 time = worked.toClockParts().format(),
                 isLive = !entry.isPaused,
                 isEnabled = true,
@@ -103,10 +108,12 @@ class HomeViewModel(
     ) { clients, recent, addForm, livePanel ->
         HomeUiState(
             isLoading = false,
-            recent = recent.map { RecentItem(it.job.id, it.client.name, it.job.name) },
-            clients = clients.map { ClientItem(it.id, it.name) },
+            recent = recent.map { RecentItem(it.job.id, it.client.name, it.job.name, it.job.colorHex) },
+            clients = clients.map { ClientItem(it.id, it.name, it.colorHex) },
             addClient = addForm,
-            panel = livePanel ?: if (recent.isNotEmpty()) PanelState("resume last job", isEnabled = true) else PanelState(),
+            panel = livePanel ?: recent.firstOrNull()?.let {
+                PanelState(action = "Resume", clientName = it.client.name, jobName = it.job.name, isEnabled = true)
+            } ?: PanelState(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -145,10 +152,15 @@ class HomeViewModel(
         effectChannel.trySend(HomeEffect.OpenClient(clientId))
     }
 
+    /** Swiped out of Recent. The job and its history stay; it returns once it's timed again. */
+    fun onRemoveFromRecent(jobId: Long) {
+        viewModelScope.launch { jobRepository.hideFromRecent(jobId) }
+    }
+
     fun onRecentClick(jobId: Long) {
         effectChannel.trySend(HomeEffect.OpenTimer(jobId))
     }
 }
 
-/** The Home frame shows two recent jobs. */
-private const val RECENT_ON_HOME = 2
+/** Recent scrolls, three at a time, through the last ten jobs. */
+private const val RECENT_ON_HOME = 10
